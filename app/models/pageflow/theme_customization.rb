@@ -17,6 +17,7 @@ module Pageflow
               allow_nil: true
 
     scope :defaults, -> { where(default: true) }
+    scope :non_defaults, -> { where(default: nil) }
 
     serialize :overrides, coder: JSON
     serialize :selected_file_ids, coder: JSON

@@ -1,5 +1,6 @@
 <%= admin_form_for([:admin, resource],
-                   data: {root_permalink: @entry.persisted? && @entry&.permalink&.slug == ''}) do |f| %>
+                   data: {root_permalink: @entry.persisted? && @entry&.permalink&.slug == '',
+                          entry_type_name: resource.type_name}) do |f| %>
   <%= f.inputs do %>
     <%= render('admin/entries/base_inputs',
                entry: resource,
@@ -11,6 +12,10 @@
                  form: f,
                  entry_types: Pageflow.config_for(resource.account).entry_types) %>
     <% end %>
+
+    <%= render('admin/entries/theme_customization_input',
+               entry: resource,
+               form: f) %>
 
     <%= render('admin/entries/folder_input',
                entry: resource,

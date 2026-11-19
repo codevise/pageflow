@@ -576,6 +576,50 @@ describe Admin::EntriesController do
   end
 
   describe '#new' do
+    it 'renders theme customization select with named customizations of site' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                           entry_type_name: 'paged',
+                                           name: 'Brand')
+
+      sign_in(user, scope: :user)
+      get :new
+
+      expect(response.body)
+        .to have_selector('select[name="entry[theme_customization_id]"] option', text: 'Brand')
+    end
+
+    it 'renders hidden theme customization select if site has no named customizations' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                           entry_type_name: 'paged',
+                                           default: true)
+
+      sign_in(user, scope: :user)
+      get :new
+
+      expect(response.body).to have_selector('[name="entry[theme_customization_id]"]',
+                                             visible: :hidden)
+    end
+
+    it 'does not render theme customization select if user may not update site' do
+      pageflow_configure do |config|
+        config.permissions.only_admins_may_update_site = true
+      end
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                           entry_type_name: 'paged',
+                                           name: 'Brand')
+
+      sign_in(user, scope: :user)
+      get :new
+
+      expect(response.body).not_to have_selector('[name="entry[theme_customization_id]"]')
+    end
+
     it 'displays additional registered form inputs' do
       user = create(:user)
       create(:account, with_publisher: user)
@@ -844,6 +888,41 @@ describe Admin::EntriesController do
   end
 
   describe '#create' do
+    it 'allows account publisher to create entry with theme customization' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      theme_customization =
+        Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                             entry_type_name: 'paged',
+                                             name: 'Brand')
+
+      sign_in(user, scope: :user)
+      post :create, params: {
+        entry: attributes_for(:entry, theme_customization_id: theme_customization)
+      }
+
+      expect(Pageflow::Entry.last.theme_customization).to eq(theme_customization)
+    end
+
+    it 'ignores theme customization if user may not update site' do
+      pageflow_configure do |config|
+        config.permissions.only_admins_may_update_site = true
+      end
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      theme_customization =
+        Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                             entry_type_name: 'paged',
+                                             name: 'Brand')
+
+      sign_in(user, scope: :user)
+      post :create, params: {
+        entry: attributes_for(:entry, theme_customization_id: theme_customization)
+      }
+
+      expect(Pageflow::Entry.last.theme_customization).to be_nil
+    end
+
     it 'does not allow account manager to create entries for other account' do
       user = create(:user)
       create(:account, with_manager: user)
@@ -1132,6 +1211,37 @@ describe Admin::EntriesController do
   end
 
   describe '#edit' do
+    it 'renders theme customization select with selected customization' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      theme_customization =
+        Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                             entry_type_name: 'paged',
+                                             name: 'Brand')
+      entry = create(:entry, account:, theme_customization:)
+
+      sign_in(user, scope: :user)
+      get :edit, params: {id: entry}
+
+      expect(response.body)
+        .to have_selector('select[name="entry[theme_customization_id]"] option[selected]',
+                          text: 'Brand')
+    end
+
+    it 'does not render theme customization select for entry editor' do
+      user = create(:user)
+      account = create(:account)
+      Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                           entry_type_name: 'paged',
+                                           name: 'Brand')
+      entry = create(:entry, account:, with_editor: user)
+
+      sign_in(user, scope: :user)
+      get :edit, params: {id: entry}
+
+      expect(response.body).not_to have_selector('[name="entry[theme_customization_id]"]')
+    end
+
     it 'does not display entry type select even if multiple entry type are available' do
       pageflow_configure { |config| Pageflow::TestEntryType.register(config) }
       user = create(:user)
@@ -1335,6 +1445,36 @@ describe Admin::EntriesController do
   end
 
   describe '#update' do
+    it 'allows account publisher to change theme customization' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      theme_customization =
+        Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                             entry_type_name: 'paged',
+                                             name: 'Brand')
+      entry = create(:entry, account:)
+
+      sign_in(user, scope: :user)
+      patch :update, params: {id: entry, entry: {theme_customization_id: theme_customization}}
+
+      expect(entry.reload.theme_customization).to eq(theme_customization)
+    end
+
+    it 'does not allow entry manager and account editor to change theme customization' do
+      user = create(:user)
+      account = create(:account, with_editor: user)
+      theme_customization =
+        Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                             entry_type_name: 'paged',
+                                             name: 'Brand')
+      entry = create(:entry, account:, with_manager: user)
+
+      sign_in(user, scope: :user)
+      patch :update, params: {id: entry, entry: {theme_customization_id: theme_customization}}
+
+      expect(entry.reload.theme_customization).to be_nil
+    end
+
     it 'does not allow account editor of two accounts to change account of entry they manage' do
       user = create(:user)
       account = create(:account, with_editor: user)
@@ -2314,6 +2454,47 @@ describe Admin::EntriesController do
 
       sign_in(create(:user, :editor, on: account))
       get(:entry_site_and_type_name_input, params: {account_id: account})
+
+      expect(response.status).to eq(403)
+    end
+  end
+
+  describe 'get #theme_customization_input' do
+    render_views
+
+    it 'renders select with named customizations of passed site and entry type' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      other_site = create(:site, account:)
+      Pageflow::ThemeCustomization.create!(site: other_site,
+                                           entry_type_name: 'paged',
+                                           name: 'Brand')
+      Pageflow::ThemeCustomization.create!(site: other_site,
+                                           entry_type_name: 'other',
+                                           name: 'Other type')
+      Pageflow::ThemeCustomization.create!(site: account.default_site,
+                                           entry_type_name: 'paged',
+                                           name: 'Other site')
+
+      sign_in(user, scope: :user)
+      get(:theme_customization_input,
+          params: {entry: {account_id: account, site_id: other_site, type_name: 'paged'}})
+
+      expect(response.body).not_to have_selector('body.active_admin')
+      expect(response.body)
+        .to have_selector('#entry_theme_customization_input option', text: 'Brand')
+      expect(response.body)
+        .not_to have_selector('#entry_theme_customization_input option', text: 'Other type')
+      expect(response.body)
+        .not_to have_selector('#entry_theme_customization_input option', text: 'Other site')
+    end
+
+    it 'is forbidden for other account' do
+      account = create(:account)
+      other_account = create(:account)
+
+      sign_in(create(:user, :manager, on: account))
+      get(:theme_customization_input, params: {entry: {account_id: other_account}})
 
       expect(response.status).to eq(403)
     end

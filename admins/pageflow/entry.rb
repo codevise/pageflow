@@ -153,6 +153,18 @@ module Pageflow
       end
     end
 
+    collection_action :theme_customization_input do
+      @entry = Entry.new(permitted_params[:entry])
+
+      apply_entry_defaults(@entry)
+
+      if authorized?(:create, @entry)
+        render(layout: false)
+      else
+        head :forbidden
+      end
+    end
+
     collection_action :permalink_inputs do
       @entry = Entry.new(permitted_params[:entry])
 
@@ -258,6 +270,10 @@ module Pageflow
 
       after_create do |entry|
         Pageflow.config.hooks.invoke(:entry_created, entry:) if entry.persisted?
+      end
+
+      before_create do |entry|
+        entry.theme_customization = nil unless authorized?(:update_site_on, entry)
       end
 
       before_update do |entry|
@@ -366,6 +382,7 @@ module Pageflow
                    end
 
         result += permitted_site_attributes(accounts)
+        result += permitted_theme_customization_attributes
 
         result
       end
@@ -414,12 +431,21 @@ module Pageflow
         end
       end
 
+      def permitted_theme_customization_attributes
+        if create_or_new_action? || authorized?(:update_site_on, resource)
+          [:theme_customization_id]
+        else
+          []
+        end
+      end
+
       def site_params_present?
         params[:entry] && params[:entry][:site_id]
       end
 
       def create_or_new_action?
-        [:create, :new, :permalink_inputs].include?(action_name.to_sym)
+        [:create, :new, :permalink_inputs, :theme_customization_input]
+          .include?(action_name.to_sym)
       end
 
       def site_in_allowed_sites_for?(accounts)
