@@ -1,10 +1,20 @@
 module Pageflow
-  # Override theme options and upload theme files for an entry type on
-  # a per account basis.
+  # Override theme options and select theme files for an entry type
+  # on a per site basis. Each site has at most one default
+  # customization per entry type and an arbitrary number of
+  # additional named customizations.
   #
   # @since 15.7
   class ThemeCustomization < ApplicationRecord
     belongs_to :site
+
+    normalizes :default, with: ->(value) { value || nil }
+
+    validates :default,
+              uniqueness: {scope: [:site_id, :entry_type_name]},
+              allow_nil: true
+
+    scope :defaults, -> { where(default: true) }
 
     serialize :overrides, coder: JSON
     serialize :selected_file_ids, coder: JSON

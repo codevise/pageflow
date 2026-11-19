@@ -132,6 +132,51 @@ module Pageflow
       expect(entry.theme.options).to match(colors: {accent: '#ff0', surface: '#000'})
     end
 
+    it 'uses default customization for entries' do
+      pageflow_configure do |config|
+        rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')
+
+        config.for_entry_type(rainbow_entry_type) do |c|
+          c.themes.register('dark', colors: {accent: '#f00', surface: '#000'})
+        end
+      end
+      site = create(:site)
+      entry = create(:published_entry,
+                     site:,
+                     type_name: 'rainbow',
+                     revision_attributes: {theme_name: 'dark'})
+
+      ThemeCustomization.create!(site:,
+                                 entry_type_name: 'rainbow',
+                                 overrides: {colors: {accent: '#00f'}})
+      ThemeCustomization.create!(site:,
+                                 entry_type_name: 'rainbow',
+                                 default: true,
+                                 overrides: {colors: {accent: '#0f0'}})
+
+      expect(entry.theme.options).to match(colors: {accent: '#0f0', surface: '#000'})
+    end
+
+    it 'gets and updates default customization' do
+      pageflow_configure do |config|
+        TestEntryType.register(config, name: 'rainbow')
+      end
+      site = create(:site)
+
+      other = ThemeCustomization.create!(site:,
+                                         entry_type_name: 'rainbow',
+                                         overrides: {colors: {accent: '#00f'}})
+      Pageflow.theme_customizations.update(site:,
+                                           entry_type_name: 'rainbow',
+                                           overrides: {colors: {accent: '#0f0'}})
+      customization = Pageflow.theme_customizations.get(site:,
+                                                        entry_type_name: 'rainbow')
+
+      expect(customization.overrides).to eq(colors: {accent: '#0f0'})
+      expect(customization).to be_default
+      expect(other.reload.overrides).to eq(colors: {accent: '#00f'})
+    end
+
     it 'is scoped by entry type' do
       pageflow_configure do |config|
         rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')

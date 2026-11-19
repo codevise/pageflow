@@ -1,9 +1,9 @@
 # Customizing Themes
 
 Pageflow provides a Ruby API which allows customizing themes on a per
-account and entry type basis. Note that customization is not theme
+site and entry type basis. Note that customization is not theme
 specific: All changes will be applied to any theme that is selected
-for an entry of the account. So if a user chooses a custom logo or a
+for an entry of the site. So if a user chooses a custom logo or a
 custom accent color, it will be used no matter which theme is
 selected for an entry.
 
@@ -13,13 +13,13 @@ Theme options which have been passed when registering a theme can be
 customized:
 
 ```
-Pageflow.theme_customizations.update(account: some_account,
-                                     entry_type: 'rainbow',
+Pageflow.theme_customizations.update(site: some_site,
+                                     entry_type_name: 'rainbow',
                                      overrides: {some: 'override'})
 ```
 
 The provided overrides will be merged deepy into the theme options of
-entries with the given type and account:
+entries with the given type and site:
 
 ```
 module Rainbow
@@ -37,8 +37,8 @@ end
 Current settings can be read:
 
 ```
-theme_customization = Pageflow.theme_customizations.get(account: some_account,
-                                                        entry_type: 'rainbow')
+theme_customization = Pageflow.theme_customizations.get(site: some_site,
+                                                        entry_type_name: 'rainbow')
 theme_customization.overrides # => {some: 'override'}
 ```
 
@@ -70,8 +70,8 @@ an uploaded file:
 
 ```
 theme_customization_file = Pageflow.theme_customizations.upload_file(
-  account: some_account,
-  entry_type: 'rainbow',
+  site: some_site,
+  entry_type_name: 'rainbow',
   type_name: :logo,
   attachment: params[:file]
 )
@@ -79,8 +79,8 @@ theme_customization_file.file_name # => Name of the originally uploaded file
 theme_customization_file.urls[:medium] # => URL to processed file
 
 Pageflow.theme_customizations.update(
-  account: some_account,
-  entry_type: 'rainbow',
+  site: some_site,
+  entry_type_name: 'rainbow',
   file_ids: {inverted_logo: theme_customization_file.id}
 )
 ```
@@ -109,7 +109,38 @@ end
 Again, current settings can be read:
 
 ```
-theme_customization = Pageflow.theme_customizations.get(account: some_account,
-                                                        entry_type: 'rainbow')
+theme_customization = Pageflow.theme_customizations.get(site: some_site,
+                                                        entry_type_name: 'rainbow')
 theme_customization.selected_files[:inverted_logo].file_name
+```
+
+## Multiple Customizations
+
+The API above reads and updates the default customization of a site
+and entry type. Sites can have additional named customizations:
+
+```
+site.theme_customizations.create!(entry_type_name: 'rainbow',
+                                  name: 'Campaign',
+                                  overrides: {some: 'campaign override'},
+                                  selected_file_ids: {inverted_logo: theme_customization_file.id})
+
+site.theme_customizations.defaults # => Default customizations
+site.theme_customizations.non_defaults # => Named customizations
+```
+
+Uploaded files are shared by all customizations of a site and entry
+type. Any of them can select a file returned by `upload_file`.
+
+To preview changes to any customization without saving them, pass
+its overrides and file ids to `preview`:
+
+```
+preview_entry = Pageflow.theme_customizations.preview(
+  site: some_site,
+  entry: some_entry,
+  overrides: {some: 'unsaved override'},
+  file_ids: {inverted_logo: theme_customization_file.id}
+)
+preview_entry.theme.options[:some] # => 'unsaved override'
 ```
