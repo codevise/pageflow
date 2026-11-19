@@ -9,8 +9,6 @@ module Pageflow
     serialize :overrides, coder: JSON
     serialize :selected_file_ids, coder: JSON
 
-    has_many :uploaded_files, class_name: 'ThemeCustomizationFile'
-
     # Options that were passed to [ThemeCustomizations#update].
     #
     # @return [Hash<Symbol, Object>]
@@ -23,9 +21,9 @@ module Pageflow
     #
     # @return [Hash<Symbol, ThemeCustomizationFile>]
     def selected_files
-      selected_file_ids.compact.transform_values do |id|
+      selected_file_ids.transform_values { |id|
         selected_files_by_id[id]
-      end
+      }.compact
     end
 
     # @api private
@@ -40,7 +38,11 @@ module Pageflow
     end
 
     def selected_files_by_id
-      @selected_files_by_id ||= uploaded_files.where(id: selected_file_ids.values).index_by(&:id)
+      @selected_files_by_id ||=
+        site
+        .theme_customization_files
+        .where(entry_type_name:, id: selected_file_ids.values)
+        .index_by(&:id)
     end
   end
 end

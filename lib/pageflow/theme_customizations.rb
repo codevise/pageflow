@@ -45,14 +45,11 @@ module Pageflow
     # @return [ThemeCustomizationFile]
     def upload_file(site:, entry_type_name:, type_name:, attachment:)
       theme_customization_file =
-        ThemeCustomization
-        .find_or_create_by(site:, entry_type_name:)
-        .uploaded_files
-        .build(type_name:)
+        ThemeCustomizationFile.new(site:, entry_type_name:, type_name:)
 
-      # Assign attachment in separate step to make sure theme
-      # customization association (which is used to look up Paperclip
-      # styles and validation content type) has already been set when Paperclip runs.
+      # Assign attachment in separate step to make sure entry type
+      # name (which is used to look up Paperclip styles and validation
+      # content type) has already been set when Paperclip runs.
       theme_customization_file.attachment = attachment
       theme_customization_file.save!
       theme_customization_file

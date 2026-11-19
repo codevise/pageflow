@@ -472,6 +472,81 @@ module Pageflow
         .to match(%r{small/image.png})
     end
 
+    it 'does not create customization when uploading file' do
+      pageflow_configure do |config|
+        TestEntryType.register(config,
+                               name: 'rainbow',
+                               theme_files: {
+                                 logo: {content_type: %r{\Aimage/.*\Z}}
+                               })
+      end
+      site = create(:site)
+
+      expect {
+        Pageflow.theme_customizations.upload_file(site:,
+                                                  entry_type_name: 'rainbow',
+                                                  type_name: 'logo',
+                                                  attachment: fixture_file_upload('image.png'))
+      }.not_to change(ThemeCustomization, :count)
+    end
+
+    it 'ignores selected files uploaded for other site' do
+      pageflow_configure do |config|
+        TestEntryType.register(config,
+                               name: 'rainbow',
+                               theme_files: {
+                                 logo: {
+                                   styles: {original: {}},
+                                   content_type: %r{\Aimage/.*\Z}
+                                 }
+                               })
+      end
+      entry = create(:published_entry, type_name: 'rainbow')
+      other_site = create(:site)
+
+      file = Pageflow.theme_customizations.upload_file(site: other_site,
+                                                       entry_type_name: 'rainbow',
+                                                       type_name: 'logo',
+                                                       attachment: fixture_file_upload('image.png'))
+      Pageflow.theme_customizations.update(site: entry.site,
+                                           entry_type_name: 'rainbow',
+                                           file_ids: {logo: file.id})
+
+      expect(entry.theme.files).to eq({})
+    end
+
+    it 'ignores selected files uploaded for other entry type' do
+      pageflow_configure do |config|
+        TestEntryType.register(config,
+                               name: 'rainbow',
+                               theme_files: {
+                                 logo: {
+                                   styles: {original: {}},
+                                   content_type: %r{\Aimage/.*\Z}
+                                 }
+                               })
+        TestEntryType.register(config,
+                               name: 'other',
+                               theme_files: {
+                                 logo: {
+                                   styles: {original: {}},
+                                   content_type: %r{\Aimage/.*\Z}
+                                 }
+                               })
+      end
+      entry = create(:published_entry, type_name: 'rainbow')
+
+      file = Pageflow.theme_customizations.upload_file(site: entry.site,
+                                                       entry_type_name: 'other',
+                                                       type_name: 'logo',
+                                                       attachment: fixture_file_upload('image.png'))
+      Pageflow.theme_customizations.update(site: entry.site,
+                                           entry_type_name: 'rainbow',
+                                           file_ids: {logo: file.id})
+
+      expect(entry.theme.files).to eq({})
+    end
+
     it 'deep merges hash default options into theme options' do
       pageflow_configure do |config|
         rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')
