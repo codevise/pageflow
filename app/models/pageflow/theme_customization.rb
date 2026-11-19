@@ -8,6 +8,8 @@ module Pageflow
   class ThemeCustomization < ApplicationRecord
     belongs_to :site
 
+    has_many :entries, dependent: :nullify
+
     normalizes :default, with: ->(value) { value || nil }
 
     validates :default,

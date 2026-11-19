@@ -227,6 +227,60 @@ module Pageflow
       end
     end
 
+    describe '#theme_customization' do
+      it 'can be set to customization of same site and entry type' do
+        entry = create(:entry)
+        theme_customization = ThemeCustomization.create!(site: entry.site,
+                                                         entry_type_name: entry.type_name)
+
+        entry.update!(theme_customization:)
+
+        expect(entry.reload.theme_customization).to eq(theme_customization)
+      end
+
+      it 'is reset when set to customization of other site' do
+        entry = create(:entry)
+        theme_customization = ThemeCustomization.create!(site: create(:site),
+                                                         entry_type_name: entry.type_name)
+
+        entry.update!(theme_customization:)
+
+        expect(entry.reload.theme_customization).to be_nil
+      end
+
+      it 'is reset when set to customization of other entry type' do
+        entry = create(:entry)
+        theme_customization = ThemeCustomization.create!(site: entry.site,
+                                                         entry_type_name: 'other')
+
+        entry.update!(theme_customization:)
+
+        expect(entry.reload.theme_customization).to be_nil
+      end
+
+      it 'is reset when site changes' do
+        entry = create(:entry)
+        theme_customization = ThemeCustomization.create!(site: entry.site,
+                                                         entry_type_name: entry.type_name)
+        entry.update!(theme_customization:)
+
+        entry.update!(site: create(:site, account: entry.account))
+
+        expect(entry.reload.theme_customization).to be_nil
+      end
+
+      it 'is reset when customization is destroyed' do
+        entry = create(:entry)
+        theme_customization = ThemeCustomization.create!(site: entry.site,
+                                                         entry_type_name: entry.type_name)
+        entry.update!(theme_customization:)
+
+        theme_customization.destroy
+
+        expect(entry.reload.theme_customization).to be_nil
+      end
+    end
+
     context 'validation' do
       it 'ensures folder belongs to same account' do
         folder = build(:folder, account: build_stubbed(:account))

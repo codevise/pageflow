@@ -13,10 +13,10 @@ module Pageflow
       build(
         entry:,
         theme:,
-        theme_customization: Pageflow.theme_customizations.get(
-          site: entry.site,
-          entry_type_name: entry.type_name
-        )
+        theme_customization:
+          entry.theme_customization ||
+          Pageflow.theme_customizations.get(site: entry.site,
+                                            entry_type_name: entry.type_name)
       )
     end
 

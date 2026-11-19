@@ -17,6 +17,7 @@ module Pageflow
     belongs_to :account, counter_cache: true
     belongs_to :folder, optional: true
     belongs_to :site
+    belongs_to :theme_customization, optional: true
 
     has_many :revisions, -> { order('frozen_at DESC') }
 
@@ -54,6 +55,8 @@ module Pageflow
     validates :title, presence: true
     validate :entry_type_is_available_for_account
     validate :folder_belongs_to_same_account
+
+    before_validation :reset_theme_customization_of_other_site_or_entry_type
 
     scope :editing, -> { joins(:edit_lock).merge(Pageflow::EditLock.active) }
 
@@ -189,6 +192,14 @@ module Pageflow
 
       errors.add(:folder,
                  :must_be_same_account)
+    end
+
+    def reset_theme_customization_of_other_site_or_entry_type
+      return if theme_customization.nil?
+      return if theme_customization.site_id == site_id &&
+                theme_customization.entry_type_name == type_name
+
+      self.theme_customization = nil
     end
 
     def entry_type_is_available_for_account

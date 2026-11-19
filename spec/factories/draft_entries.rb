@@ -6,6 +6,7 @@ module Pageflow
         account
         site
         type_name { 'paged' }
+        theme_customization { nil }
         revision_attributes { {} }
 
         with_feature { nil }
@@ -20,6 +21,7 @@ module Pageflow
                               account:,
                               site:,
                               type_name:,
+                              theme_customization:,
                               draft_attributes: revision_attributes,
                               with_feature:,
                               without_feature:))

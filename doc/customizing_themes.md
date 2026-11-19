@@ -129,6 +129,17 @@ site.theme_customizations.defaults # => Default customizations
 site.theme_customizations.non_defaults # => Named customizations
 ```
 
+Entries use the default customization of their site and entry type
+unless they reference a named customization:
+
+```
+entry.update!(theme_customization: site.theme_customizations.non_defaults.first)
+```
+
+Entries lose their reference when they are moved to a different site
+or the customization is deleted. They then fall back to the default
+customization.
+
 Uploaded files are shared by all customizations of a site and entry
 type. Any of them can select a file returned by `upload_file`.
 
