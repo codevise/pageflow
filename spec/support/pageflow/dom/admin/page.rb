@@ -16,8 +16,9 @@ module Pageflow
         end
 
         def self.sign_in(options)
-          visit '/admin/login'
-          SignInForm.first.submit_with(options)
+          return if attempt_sign_in(options)
+
+          raise 'Expected to find sign in flash message.'
         end
 
         def self.sign_in_as(role, options = {})
@@ -32,21 +33,21 @@ module Pageflow
             FactoryBot.create(:membership, user:, role:, entity: options[:on])
           end
 
-          visit '/admin/login'
-          SignInForm.find!.submit_with(email:, password:)
-
-          unless page.has_content?(I18n.t('devise.sessions.signed_in'))
-            raise 'Expected to find sign in flash message.'
-          end
+          sign_in(email:, password:)
 
           user
         end
 
         def self.accessible_with?(options)
           sign_out
-          sign_in(options)
+          attempt_sign_in(options)
+        end
 
-          Page.first.has_signed_in_user?
+        def self.attempt_sign_in(options)
+          visit '/admin/login'
+          SignInForm.find!.submit_with(options)
+
+          page.has_content?(I18n.t('devise.sessions.signed_in'))
         end
       end
     end
