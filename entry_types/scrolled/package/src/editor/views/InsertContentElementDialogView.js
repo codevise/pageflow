@@ -7,8 +7,8 @@ import {features} from 'pageflow/frontend';
 import {TabsView, cssModulesUtils} from 'pageflow/ui';
 
 import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
-import {FragmentsCollection} from '../collections/FragmentsCollection';
 
+import {FragmentListView} from './FragmentListView';
 import {FragmentThumbnailView} from './FragmentThumbnailView';
 import {dialogView} from './mixins/dialogView';
 import dialogViewStyles from './mixins/dialogView.module.css';
@@ -65,7 +65,7 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
       entry: this.options.entry,
       section: this.targetSection(),
       insertOptions: this.options.insertOptions,
-      fragments: this.fragments()
+      libraries: this.libraries()
     }));
 
     this.appendSubview(tabsView, {to: this.ui.body});
@@ -94,19 +94,17 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
            entry.contentElements.get(id)?.section;
   },
 
-  fragments() {
-    if (!this.fragmentsPromise) {
+  libraries() {
+    if (!this.librariesPromise) {
       const libraries = new FragmentLibrariesCollection();
 
-      this.fragmentsPromise = libraries.fetch().then(
-        () => new FragmentsCollection(libraries.fragments({kind: 'contentElements'}))
-      );
-      this.fragmentsPromise.fail(() => {
-        this.fragmentsPromise = null;
+      this.librariesPromise = libraries.fetch().then(() => libraries);
+      this.librariesPromise.fail(() => {
+        this.librariesPromise = null;
       });
     }
 
-    return this.fragmentsPromise;
+    return this.librariesPromise;
   }
 });
 
@@ -168,44 +166,34 @@ const ItemView = Marionette.ItemView.extend({
 const FragmentsView = Marionette.ItemView.extend({
   className: styles.fragmentsPane,
 
-  template: () => `
-    <h2 class="${styles.categoryName}">${t('fragments_heading')}</h2>
-    <ul class="${styles.fragments}"></ul>
-  `,
-
-  ui: cssModulesUtils.ui(styles, 'fragments'),
+  template: () => '',
 
   onRender() {
-    this.options.fragments.then(fragments => {
+    this.options.libraries.then(libraries => {
       if (this.isClosed) {
         return;
       }
 
-      this.subview(new CollectionView({
-        el: this.ui.fragments,
-        collection: fragments,
+      this.appendSubview(new FragmentListView({
+        libraries,
+        kind: 'contentElements',
+        listClassName: styles.fragments,
+        blankSlateText: t('fragments_blank_slate'),
         itemViewConstructor: FragmentCardView,
         itemViewOptions: {
           entry: this.options.entry,
           section: this.options.section,
           insertOptions: this.options.insertOptions
-        },
-        blankSlateViewConstructor: FragmentsBlankSlateView
+        }
       }));
     }, () => {
       if (!this.isClosed) {
-        this.ui.fragments.append(
-          `<li class="${styles.fragmentsBlankSlate}" role="alert">${t('fragments_load_failed')}</li>`
+        this.$el.append(
+          `<p class="${styles.fragmentsBlankSlate}" role="alert">${t('fragments_load_failed')}</p>`
         );
       }
     });
   }
-});
-
-const FragmentsBlankSlateView = Marionette.ItemView.extend({
-  tagName: 'li',
-  className: styles.fragmentsBlankSlate,
-  template: () => t('fragments_blank_slate')
 });
 
 const FragmentCardView = Marionette.ItemView.extend({

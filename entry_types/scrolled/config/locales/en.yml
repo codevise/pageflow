@@ -1493,7 +1493,6 @@ en:
       insert_content_element:
         cancel: Cancel
         fragments_blank_slate: No elements have been added to the shared fragments yet.
-        fragments_heading: Shared fragments
         fragments_load_failed: The shared fragments could not be loaded.
         header: Insert element
         insert_fragment_failed: The fragment could not be inserted.

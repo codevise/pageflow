@@ -1511,7 +1511,6 @@ de:
       insert_content_element:
         cancel: Abbrechen
         fragments_blank_slate: Den geteilten Fragmenten wurden noch keine Elemente hinzugefügt.
-        fragments_heading: Geteilte Fragmente
         fragments_load_failed: Die geteilten Fragmente konnten nicht geladen werden.
         header: Element einfügen
         insert_fragment_failed: Das Fragment konnte nicht eingefügt werden.

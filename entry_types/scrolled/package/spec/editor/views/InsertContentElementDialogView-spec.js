@@ -23,7 +23,8 @@ describe('InsertContentElementDialogView', () => {
     'pageflow_scrolled.editor.content_elements.heading.name': 'Heading',
     'pageflow_scrolled.editor.insert_content_element.tabs.contentElementTypes': 'New element',
     'pageflow_scrolled.editor.insert_content_element.tabs.fragments': 'Fragments',
-    'pageflow_scrolled.editor.insert_content_element.fragments_heading': 'Shared fragments',
+    'pageflow_scrolled.editor.fragment_list.all': 'All',
+    'pageflow_scrolled.editor.fragment_list.libraries': 'Libraries',
     'pageflow_scrolled.editor.insert_content_element.fragments_blank_slate': 'No fragments yet.',
     'pageflow_scrolled.editor.insert_content_element.fragments_load_failed': 'Could not load.',
     'pageflow_scrolled.editor.insert_content_element.insert_fragment_failed': 'Could not insert.',
@@ -157,9 +158,10 @@ describe('InsertContentElementDialogView', () => {
       testContext.server.respond();
     }
 
-    function library(chapters, sections, contentElements) {
+    function library(chapters, sections, contentElements, attributes = {}) {
       return {
         id: 3,
+        ...attributes,
         collections: {
           storylines: [{id: 1, permaId: 10, role: 'main'}],
           chapters,
@@ -219,20 +221,57 @@ describe('InsertContentElementDialogView', () => {
       expect(items[0]).toHaveTextContent('Heading, Text block');
     });
 
-    it('renders heading above fragments', () => {
-      const result = renderDialog();
+    it('groups fragments by category', () => {
+      const result = renderDialog({
+        libraries: [library(
+          [{
+            id: 1, permaId: 100,
+            configuration: {
+              title: 'Pull quote',
+              fragment: {kind: 'contentElements', category: 'Quotes'}
+            }
+          }],
+          [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}],
+          []
+        )]
+      });
 
       showLibraryTab(result);
 
-      expect(within(result.getByRole('tabpanel')).getByRole('heading', {name: 'Shared fragments'}))
+      expect(within(result.getByRole('tabpanel')).getByRole('heading', {name: 'Quotes'}))
         .toBeTruthy();
     });
 
-    function elementsFragmentLibrary() {
+    it('lets fragments be filtered by library', () => {
+      const result = renderDialog({
+        libraries: [
+          elementsFragmentLibrary({id: 3, title: 'Shared'}),
+          library(
+            [{
+              id: 2, permaId: 200,
+              configuration: {title: 'Result box', fragment: {kind: 'contentElements'}}
+            }],
+            [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}],
+            [],
+            {id: 4, title: 'Election'}
+          )
+        ]
+      });
+
+      showLibraryTab(result);
+      fireEvent.click(within(result.getByRole('tabpanel')).getByRole('button', {name: 'Election'}));
+
+      const items = within(result.getByRole('tabpanel')).getAllByRole('listitem');
+      expect(items).toHaveLength(1);
+      expect(items[0]).toHaveTextContent('Result box');
+    });
+
+    function elementsFragmentLibrary(attributes) {
       return library(
         [elementsFragment.chapter],
         [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}],
-        [{id: 20, permaId: 2000, sectionId: 10, typeName: 'heading', configuration: {}}]
+        [{id: 20, permaId: 2000, sectionId: 10, typeName: 'heading', configuration: {}}],
+        attributes
       );
     }
 
