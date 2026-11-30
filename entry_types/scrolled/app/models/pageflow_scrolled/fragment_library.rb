@@ -3,7 +3,7 @@ module PageflowScrolled
   class FragmentLibrary
     attr_reader :entry, :account
 
-    delegate :id, to: :entry
+    delegate :id, to: :entry, allow_nil: true
 
     def self.all
       Query.new(Pageflow::Entry.where(fragment_library: 'shared'))
@@ -32,6 +32,10 @@ module PageflowScrolled
       end
     end
 
+    def self.default_title(locale:)
+      I18n.t('pageflow_scrolled.fragment_library.title', locale: locale == 'de' ? :de : :en)
+    end
+
     def initialize(entry, account: entry.account, title: nil)
       @entry = entry
       @account = account
@@ -42,8 +46,8 @@ module PageflowScrolled
       entry.present?
     end
 
-    def title
-      entry.entry_title
+    def title(locale: nil)
+      entry ? entry.entry_title : @new_title || self.class.default_title(locale:)
     end
 
     def content
@@ -113,8 +117,7 @@ module PageflowScrolled
           site: account.default_site,
           type_name: 'scrolled',
           fragment_library: 'shared',
-          title: @new_title || I18n.t('pageflow_scrolled.fragment_library.title',
-                                      locale: locale == 'de' ? :de : :en)
+          title: title(locale:)
         )
       )
     end

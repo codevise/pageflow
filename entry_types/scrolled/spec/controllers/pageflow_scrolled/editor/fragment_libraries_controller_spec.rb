@@ -41,7 +41,7 @@ module PageflowScrolled
         sign_in_and_lock(entry, user)
         get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
 
-        expect(JSON.parse(response.body)).to be_empty
+        expect(persisted_library_ids).to be_empty
       end
 
       it 'skips libraries the user may not use files of' do
@@ -55,7 +55,7 @@ module PageflowScrolled
         sign_in_and_lock(entry, user)
         get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
 
-        expect(JSON.parse(response.body)).to be_empty
+        expect(persisted_library_ids).to be_empty
       end
 
       it 'skips libraries of other accounts' do
@@ -69,7 +69,55 @@ module PageflowScrolled
         sign_in_and_lock(entry, user)
         get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
 
-        expect(JSON.parse(response.body)).to be_empty
+        expect(persisted_library_ids).to be_empty
+      end
+
+      it 'includes unpersisted default library if account has no library yet' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments',
+                               draft_attributes: {locale: 'en'})
+
+        sign_in_and_lock(entry, user)
+        get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
+
+        expect(JSON.parse(response.body))
+          .to match([include('id' => nil,
+                             'title' => 'Shared fragments',
+                             'canUpdate' => true,
+                             'collections' => include('chapters' => [],
+                                                      'sections' => [],
+                                                      'contentElements' => []))])
+      end
+
+      it 'does not include default library if account has library' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        sign_in_and_lock(entry, user)
+        get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
+
+        expect(JSON.parse(response.body).pluck('id')).to eq([library.id])
+      end
+
+      it 'includes whether user may add fragments to library' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
+                       title: 'Editable', with_editor: user)
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
+                       title: 'Read only')
+
+        sign_in_and_lock(entry, user)
+        get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
+
+        expect(response.body).to include_json([{title: 'Editable', canUpdate: true},
+                                               {title: 'Read only', canUpdate: false}])
       end
 
       it 'responds with not found if fragments feature is disabled' do
@@ -158,6 +206,10 @@ module PageflowScrolled
         expect(response.body)
           .to include_json([{collections: {imageFiles: [{id: image_file.id}]}}])
       end
+    end
+
+    def persisted_library_ids
+      JSON.parse(response.body).pluck('id').compact
     end
 
     def sign_in_and_lock(entry, user)
