@@ -22,9 +22,20 @@ module PageflowScrolled
       new(entry && Pageflow::DraftEntry.new(entry), account:)
     end
 
-    def initialize(entry, account: entry.account)
+    def self.for_extraction(account:, library_id: nil, new_library_title: nil)
+      if library_id.present?
+        where(account:).find(library_id)
+      elsif new_library_title.present?
+        new(nil, account:, title: new_library_title.strip)
+      else
+        shared_for_account(account)
+      end
+    end
+
+    def initialize(entry, account: entry.account, title: nil)
       @entry = entry
       @account = account
+      @new_title = title
     end
 
     def persisted?
@@ -102,9 +113,8 @@ module PageflowScrolled
           site: account.default_site,
           type_name: 'scrolled',
           fragment_library: 'shared',
-          title: I18n.t('pageflow_scrolled.fragment_library.title',
-                        account_name: account.name,
-                        locale: locale == 'de' ? :de : :en)
+          title: @new_title || I18n.t('pageflow_scrolled.fragment_library.title',
+                                      locale: locale == 'de' ? :de : :en)
         )
       )
     end

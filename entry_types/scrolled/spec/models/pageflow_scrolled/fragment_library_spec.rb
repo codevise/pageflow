@@ -208,6 +208,46 @@ module PageflowScrolled
       end
     end
 
+    describe '.for_extraction' do
+      it 'returns library with given id' do
+        account = create(:account)
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        entry = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        library = FragmentLibrary.for_extraction(account:, library_id: entry.id.to_s)
+
+        expect(library.id).to eq(entry.id)
+      end
+
+      it 'raises not found for library of other account' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
+
+        expect {
+          FragmentLibrary.for_extraction(account:, library_id: entry.id.to_s)
+        }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+
+      it 'returns unpersisted library with given title' do
+        account = create(:account)
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        library = FragmentLibrary.for_extraction(account:, new_library_title: 'Election')
+
+        expect(library).not_to be_persisted
+        expect(library.account).to eq(account)
+      end
+
+      it 'falls back to oldest shared library of account' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        library = FragmentLibrary.for_extraction(account:, library_id: '', new_library_title: ' ')
+
+        expect(library.id).to eq(entry.id)
+      end
+    end
+
     describe '#extract_sections_from' do
       it 'creates library entry on first extraction' do
         account = create(:account)
@@ -288,32 +328,42 @@ module PageflowScrolled
         include_context 'fake translations'
 
         before do
-          translation(:de, 'pageflow_scrolled.fragment_library.title',
-                      'Bausteine von %{account_name}')
-          translation(:en, 'pageflow_scrolled.fragment_library.title',
-                      'Shared fragments of %{account_name}')
+          translation(:de, 'pageflow_scrolled.fragment_library.title', 'Geteilte Fragmente')
+          translation(:en, 'pageflow_scrolled.fragment_library.title', 'Shared fragments')
         end
 
-        it 'includes account name in locale of entry' do
-          account = create(:account, name: 'Acme')
+        it 'uses generated title in locale of entry' do
+          account = create(:account)
           entry = create(:entry, type_name: 'scrolled', account:, draft_attributes: {locale: 'de'})
           section = create(:section, revision: entry.draft)
           library = FragmentLibrary.shared_for_account(account)
 
           library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry), sections: [section])
 
-          expect(library.entry.to_model.title).to eq('Bausteine von Acme')
+          expect(library.entry.to_model.title).to eq('Geteilte Fragmente')
         end
 
         it 'falls back to English for other locales' do
-          account = create(:account, name: 'Acme')
+          account = create(:account)
           entry = create(:entry, type_name: 'scrolled', account:, draft_attributes: {locale: 'fr'})
           section = create(:section, revision: entry.draft)
           library = FragmentLibrary.shared_for_account(account)
 
           library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry), sections: [section])
 
-          expect(library.entry.to_model.title).to eq('Shared fragments of Acme')
+          expect(library.entry.to_model.title).to eq('Shared fragments')
+        end
+
+        it 'uses title of new library' do
+          account = create(:account)
+          entry = create(:entry, type_name: 'scrolled', account:)
+          section = create(:section, revision: entry.draft)
+          library = FragmentLibrary.for_extraction(account:, new_library_title: ' Election ')
+
+          library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry), sections: [section])
+
+          expect(library.entry.to_model).to have_attributes(title: 'Election',
+                                                            fragment_library: 'shared')
         end
       end
     end

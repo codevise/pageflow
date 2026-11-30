@@ -1879,7 +1879,7 @@ de:
         label: "%{chapter} - %{subject}"
         section: "Abschnitt %{number}"
     fragment_library:
-      title: "Geteilte Fragmente von %{account_name}"
+      title: "Geteilte Fragmente"
     help_entries:
       content_elements:
         menu_item: Inhaltselemente

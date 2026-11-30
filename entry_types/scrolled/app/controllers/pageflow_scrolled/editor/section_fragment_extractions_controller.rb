@@ -9,7 +9,9 @@ module PageflowScrolled
       end
 
       def create
-        library = FragmentLibrary.shared_for_account(@entry.account)
+        library = FragmentLibrary.for_extraction(account: @entry.account,
+                                                 library_id: params[:library_id],
+                                                 new_library_title: params[:new_library_title])
 
         authorize!(:update, library)
         library.extract_sections_from(entry: @entry,
