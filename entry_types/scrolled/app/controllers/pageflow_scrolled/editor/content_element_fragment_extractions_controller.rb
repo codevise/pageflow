@@ -14,7 +14,8 @@ module PageflowScrolled
         authorize!(:update, library)
         library.extract_content_elements_from(entry: @entry,
                                               content_elements: find_content_elements,
-                                              title: params[:title])
+                                              title: params[:title],
+                                              category: params[:category])
 
         head :created
       rescue ActiveRecord::RecordNotFound

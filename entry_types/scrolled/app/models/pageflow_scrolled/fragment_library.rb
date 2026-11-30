@@ -57,23 +57,25 @@ module PageflowScrolled
       end
     end
 
-    def extract_sections_from(entry:, sections:, title: nil)
+    def extract_sections_from(entry:, sections:, title: nil, category: nil)
       ActiveRecord::Base.transaction do
         @entry ||= create_entry(locale: entry.locale)
 
         SectionsCopy
           .new(source_entry: entry, destination_entry: self.entry)
-          .perform(sections, chapter: create_chapter({'title' => title.presence&.strip}.compact))
+          .perform(sections,
+                   chapter: create_chapter(fragment_chapter_configuration(title:, category:)))
       end
     end
 
-    def extract_content_elements_from(entry:, content_elements:, title: nil)
+    def extract_content_elements_from(entry:, content_elements:, title: nil, category: nil)
       ActiveRecord::Base.transaction do
         @entry ||= create_entry(locale: entry.locale)
 
         ContentElementsCopy
           .new(source_entry: entry, destination_entry: self.entry)
-          .perform(content_elements, section: create_content_elements_fragment_section(title))
+          .perform(content_elements,
+                   section: create_content_elements_fragment_section(title:, category:))
       end
     end
 
@@ -107,13 +109,21 @@ module PageflowScrolled
       )
     end
 
-    def create_content_elements_fragment_section(title)
-      chapter = create_chapter({
-        'title' => title.presence&.strip,
-        'fragment' => {'kind' => 'contentElements'}
-      }.compact)
+    def create_content_elements_fragment_section(title:, category:)
+      chapter = create_chapter(
+        fragment_chapter_configuration(title:, category:, kind: 'contentElements')
+      )
 
       chapter.sections.create!(position: 0, configuration: {})
+    end
+
+    def fragment_chapter_configuration(title:, category:, kind: nil)
+      fragment = {'kind' => kind, 'category' => category.presence&.strip}.compact
+
+      {
+        'title' => title.presence&.strip,
+        'fragment' => fragment.presence
+      }.compact
     end
 
     def create_chapter(configuration)

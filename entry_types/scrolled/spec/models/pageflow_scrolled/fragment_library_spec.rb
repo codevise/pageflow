@@ -257,6 +257,33 @@ module PageflowScrolled
         expect(library.content.chapters.first.configuration).to eq({})
       end
 
+      it 'stores stripped category in fragment configuration' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', account:)
+        section = create(:section, revision: entry.draft)
+        library = FragmentLibrary.shared_for_account(account)
+
+        library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry),
+                                      sections: [section],
+                                      category: ' Intros ')
+
+        expect(library.content.chapters.first.configuration)
+          .to eq('fragment' => {'category' => 'Intros'})
+      end
+
+      it 'omits category if blank category is given' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', account:)
+        section = create(:section, revision: entry.draft)
+        library = FragmentLibrary.shared_for_account(account)
+
+        library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry),
+                                      sections: [section],
+                                      category: ' ')
+
+        expect(library.content.chapters.first.configuration).to eq({})
+      end
+
       describe 'library title' do
         include_context 'fake translations'
 
@@ -331,6 +358,34 @@ module PageflowScrolled
                                               title: ' ')
 
         expect(library.content.chapters.first.configuration).not_to have_key('title')
+      end
+
+      it 'stores stripped category next to kind' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', account:)
+        content_element = create(:content_element, revision: entry.draft)
+        library = FragmentLibrary.shared_for_account(account)
+
+        library.extract_content_elements_from(entry: Pageflow::DraftEntry.new(entry),
+                                              content_elements: [content_element],
+                                              category: ' Quotes ')
+
+        expect(library.content.chapters.first.configuration['fragment'])
+          .to eq('kind' => 'contentElements', 'category' => 'Quotes')
+      end
+
+      it 'omits category if blank category is given' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', account:)
+        content_element = create(:content_element, revision: entry.draft)
+        library = FragmentLibrary.shared_for_account(account)
+
+        library.extract_content_elements_from(entry: Pageflow::DraftEntry.new(entry),
+                                              content_elements: [content_element],
+                                              category: '')
+
+        expect(library.content.chapters.first.configuration['fragment'])
+          .to eq('kind' => 'contentElements')
       end
 
       it 'copies content elements into single section' do

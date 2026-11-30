@@ -36,6 +36,19 @@ module PageflowScrolled
           .to eq(%w[heading textBlock])
       end
 
+      it 'stores category of fragment' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        content_element = create(:content_element, revision: entry.draft)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, content_elements: [content_element], category: 'Quotes')
+
+        fragment = Chapter.all_for_revision(find_library(account).draft).first
+        expect(fragment.configuration['fragment']).to include('category' => 'Quotes')
+      end
+
       it 'copies content elements in document order' do
         user = create(:user)
         account = create(:account, with_editor: user)
@@ -112,13 +125,14 @@ module PageflowScrolled
       Pageflow::Entry.find_by(account:, fragment_library: 'shared')
     end
 
-    def post_extraction(entry:, content_elements:, title: nil)
+    def post_extraction(entry:, content_elements:, title: nil, category: nil)
       post(:create,
            params: {
              entry_type: 'scrolled',
              entry_id: entry,
              content_element_ids: content_elements.map(&:id),
-             title:
+             title:,
+             category:
            }.compact, format: 'json')
     end
 
