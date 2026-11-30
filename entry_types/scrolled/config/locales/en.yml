@@ -1484,6 +1484,10 @@ en:
         shared: Shared fragments
         shared_hint: For all members and entries of the account
         unnamed: Untitled fragment
+      fragment_list:
+        all: All
+        libraries: Libraries
+        uncategorized: Uncategorized
       inline_file_rights_menu_item:
         label: Hide rights information here
       insert_content_element:
