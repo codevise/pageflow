@@ -2,12 +2,12 @@ import I18n from 'i18n-js';
 import Backbone from 'backbone';
 import Marionette from 'backbone.marionette';
 
-import {app, CollectionView, getLocalStorage} from 'pageflow/editor';
+import {app, getLocalStorage} from 'pageflow/editor';
 import {cssModulesUtils} from 'pageflow/ui';
 
 import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
-import {FragmentsCollection} from '../collections/FragmentsCollection';
 
+import {FragmentListView} from './FragmentListView';
 import {FragmentPreviewView} from './FragmentPreviewView';
 import {FragmentThumbnailView} from './FragmentThumbnailView';
 import {dialogView} from './mixins/dialogView';
@@ -25,13 +25,6 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
         <h1 class="${dialogViewStyles.header}">${t('header')}</h1>
 
         <div class="${styles.body}">
-          <ul class="${styles.rail}">
-            <li class="${styles.railItem} ${styles.activeRailItem}">
-              <span class="${styles.railItemLabel}">${t('shared')}</span>
-              <span class="${styles.railItemHint}">${t('shared_hint')}</span>
-            </li>
-          </ul>
-
           <div class="${styles.content}">
             <div class="${styles.pane}">
               <div class="${styles.devices}">
@@ -40,7 +33,7 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
               </div>
             </div>
 
-            <ul class="${styles.cards}"></ul>
+            <div class="${styles.list}"></div>
           </div>
         </div>
 
@@ -52,7 +45,7 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
     </div>
   `,
 
-  ui: cssModulesUtils.ui(styles, 'cards', 'pane', 'preview', 'phonePreview', 'insert'),
+  ui: cssModulesUtils.ui(styles, 'list', 'pane', 'preview', 'phonePreview', 'insert'),
 
   mixins: [dialogView],
 
@@ -83,25 +76,35 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
       return;
     }
 
-    this.fragments = new FragmentsCollection(this.libraries.fragments({kind: 'sections'}));
-
-    this.subview(new CollectionView({
-      el: this.ui.cards,
-      collection: this.fragments,
+    const listView = new FragmentListView({
+      libraries: this.libraries,
+      kind: 'sections',
+      listClassName: styles.cards,
+      blankSlateText: t('blank_slate'),
       itemViewConstructor: CardView,
       itemViewOptions: {
         entry: this.options.entry,
         selection: this.selection
-      },
-      blankSlateViewConstructor: BlankSlateView
-    }));
+      }
+    });
 
-    this.selection.set('fragment', this.initialFragment());
+    this.listenTo(listView, 'filter', this.selectDisplayedFragment);
+    this.appendSubview(listView, {to: this.ui.list});
   },
 
-  initialFragment() {
-    return this.fragments.get(storedValue(lastUsedStorageKey)) ||
-           this.fragments.first();
+  selectDisplayedFragment(fragments) {
+    const selectedId = this.selection.get('fragment')?.id;
+
+    if (fragments.some(fragment => fragment.id === selectedId)) {
+      return;
+    }
+
+    this.selection.set(
+      'fragment',
+      fragments.find(fragment => fragment.id === storedValue(lastUsedStorageKey)) ||
+      fragments[0] ||
+      null
+    );
   },
 
   updatePane() {
@@ -138,12 +141,6 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
   }
 });
 
-const BlankSlateView = Marionette.ItemView.extend({
-  tagName: 'li',
-  className: styles.blankSlate,
-  template: () => t('blank_slate')
-});
-
 const CardView = Marionette.ItemView.extend({
   tagName: 'li',
   className: styles.card,
@@ -176,7 +173,7 @@ const CardView = Marionette.ItemView.extend({
 
   updateSelected() {
     this.ui.cardButton.toggleClass(styles.selectedCard,
-                                   this.options.selection.get('fragment') === this.model);
+                                   this.options.selection.get('fragment')?.id === this.model.id);
   }
 });
 

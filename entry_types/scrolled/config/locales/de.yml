@@ -1499,8 +1499,6 @@ de:
         cancel: Abbrechen
         header: Fragment einfügen
         insert: Einfügen
-        shared: Geteilte Fragmente
-        shared_hint: Für alle Mitglieder und Beiträge des Kontos
         unnamed: Unbenanntes Fragment
       fragment_list:
         all: Alle

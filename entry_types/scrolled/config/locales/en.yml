@@ -1481,8 +1481,6 @@ en:
         cancel: Cancel
         header: Insert fragment
         insert: Insert
-        shared: Shared fragments
-        shared_hint: For all members and entries of the account
         unnamed: Untitled fragment
       fragment_list:
         all: All

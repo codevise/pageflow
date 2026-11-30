@@ -9,20 +9,22 @@ import {cssModulesUtils} from 'pageflow/ui';
 import {renderBackboneView, setupGlobals, useFakeTranslations} from 'pageflow/testHelpers';
 import {factories, normalizeSeed, useFakeXhr} from 'support';
 import 'support/fakeResizeObserver';
+import {within} from '@testing-library/dom';
 
 describe('FragmentLibraryDialogView', () => {
   let view, testContext;
 
   beforeEach(() => {
     testContext = {};
+    window.localStorage.clear();
     renderFragmentPreviewSeedTemplate();
   });
 
   useFakeXhr(() => testContext);
 
   useFakeTranslations({
-    'pageflow_scrolled.editor.fragment_library.shared': 'Shared fragments',
-    'pageflow_scrolled.editor.fragment_library.shared_hint': 'For all members',
+    'pageflow_scrolled.editor.fragment_list.all': 'All',
+    'pageflow_scrolled.editor.fragment_list.libraries': 'Libraries',
     'pageflow_scrolled.editor.fragment_library.blank_slate': 'No fragments yet.',
     'pageflow_scrolled.editor.fragment_library.unnamed': 'Untitled fragment',
     'pageflow_scrolled.editor.fragment_library.insert': 'Insert fragment'
@@ -70,29 +72,69 @@ describe('FragmentLibraryDialogView', () => {
     return [...view.el.querySelectorAll(`.${styles.cardTitle}`)].map(el => el.textContent);
   }
 
-  it('renders shared fragments rail item', () => {
-    showDialog([
-      library({id: 3, title: 'Shared'},
-              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
-              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}])
-    ]);
-
-    expect(view.el.querySelector(`.${styles.rail}`).textContent)
-      .toMatch(/Shared fragments\s*For all members/);
-  });
-
-  it('renders shared fragments rail item without libraries', () => {
-    showDialog([]);
-
-    expect(view.el.querySelector(`.${styles.rail}`).textContent)
-      .toContain('Shared fragments');
-  });
-
   it('renders blank slate without libraries', () => {
     showDialog([]);
 
-    expect(view.el.querySelector(`.${styles.cards}`).textContent)
+    expect(view.el.querySelector(`.${styles.list}`).textContent)
       .toContain('No fragments yet.');
+  });
+
+  it('groups fragments by category', () => {
+    showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro',
+                                                     fragment: {category: 'Intros'}}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}])
+    ]);
+
+    expect(within(view.el).getByRole('heading', {name: 'Intros'})).toBeTruthy();
+  });
+
+  it('lets fragments be filtered by library', () => {
+    showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}]),
+      library({id: 4, title: 'Election'},
+              [{id: 2, permaId: 200, configuration: {title: 'Results'}}],
+              [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
+    ]);
+
+    within(view.el).getByRole('button', {name: 'Election'}).click();
+
+    expect(cardTitles()).toEqual(['Results']);
+  });
+
+  it('keeps selected fragment marked when switching libraries', () => {
+    showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}]),
+      library({id: 4, title: 'Election'},
+              [{id: 2, permaId: 200, configuration: {title: 'Results'}}],
+              [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
+    ]);
+
+    within(view.el).getByRole('button', {name: 'Shared'}).click();
+
+    expect(view.el.querySelector(`.${styles.selectedCard} .${styles.cardTitle}`).textContent)
+      .toEqual('Intro');
+  });
+
+  it('selects first displayed fragment when selected fragment is filtered out', () => {
+    showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}]),
+      library({id: 4, title: 'Election'},
+              [{id: 2, permaId: 200, configuration: {title: 'Results'}}],
+              [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
+    ]);
+
+    within(view.el).getByRole('button', {name: 'Election'}).click();
+
+    expect(view.el.querySelector(`.${styles.selectedCard} .${styles.cardTitle}`).textContent)
+      .toEqual('Results');
   });
 
   it('renders fragments of all libraries', () => {
@@ -252,17 +294,13 @@ describe('FragmentLibraryDialogView preview pane', () => {
     expect(iframe.closest(`.${previewStyles.root}`)).toBeTruthy();
   });
 
-  it('places preview pane above cards beside rail', () => {
+  it('places preview pane above fragment list', () => {
     showDialog();
 
-    const body = view.el.querySelector(`.${styles.body}`);
     const content = view.el.querySelector(`.${styles.content}`);
 
-    expect([...body.children].map(child => child.className)).toEqual([
-      styles.rail, styles.content
-    ]);
     expect([...content.children].map(child => child.className)).toEqual([
-      styles.pane, styles.cards
+      styles.pane, styles.list
     ]);
   });
 
@@ -312,6 +350,14 @@ describe('FragmentLibraryDialogView preview pane', () => {
     showDialog();
 
     expect(selectedCardTitle()).toEqual('Intro');
+  });
+
+  it('opens on first fragment in display order', () => {
+    const fragmentLibraries = libraries();
+    fragmentLibraries[0].collections.chapters[1].configuration.fragment = {category: 'Outros'};
+    showDialog({fragmentLibraries});
+
+    expect(selectedCardTitle()).toEqual('Outro');
   });
 
   it('opens on last used fragment', () => {

@@ -16,45 +16,9 @@
   container-type: size;
 }
 
-.rail,
 .content {
   border: solid 1px var(--ui-on-surface-color-lighter);
   border-radius: rounded(md);
-}
-
-.rail {
-  flex: 0 0 175px;
-  overflow-y: auto;
-  padding: 0;
-  margin: 0 space(4) 0 0;
-  list-style: none;
-}
-
-.railItem {
-  margin: 0;
-  padding: space(2);
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ui-on-surface-color);
-}
-
-.activeRailItem {
-  background-color: var(--ui-selection-color-light);
-}
-
-.railItemLabel,
-.railItemHint {
-  display: block;
-}
-
-.railItemHint {
-  margin-top: space(1);
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--ui-on-surface-color-light);
-}
-
-.content {
   flex: 1 1 auto;
   min-width: 0;
   overflow: clip;
@@ -63,20 +27,23 @@
      kept in view unless that leaves the preview pane less than 240px,
      where the desktop device is still wider than a card */
   grid-template-rows: clamp(240px, 100% - 390px, 400px) minmax(0, 1fr);
-  grid-template-areas: "pane" "cards";
+  grid-template-areas: "pane" "list";
+}
+
+.list {
+  grid-area: list;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
 }
 
 .cards {
-  grid-area: cards;
-  min-height: 0;
-  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
-  padding: 12px;
   margin: 0;
+  padding: 0;
   list-style: none;
-  align-content: start;
 }
 
 .card {
@@ -92,7 +59,7 @@
   border-radius: rounded();
   background: none;
   cursor: pointer;
-  text-align: center;
+  text-align: left;
   color: var(--ui-on-surface-color);
 }
 
@@ -124,13 +91,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-}
-
-.blankSlate {
-  grid-column: 1 / -1;
-  padding: 10px 5px 20px;
-  text-align: center;
-  color: var(--ui-primary-color-light);
 }
 
 .pane {
@@ -171,17 +131,17 @@
 }
 
 /* Short dialogs would leave devices narrower than three cards (624px)
-   above two card rows (439px with padding and border). Beside 193px of
-   rail with margin, two card columns with scroll bar (464px) and 2px of
-   border they stay at least that wide. */
-@container (max-height: 722px) and (min-width: 1331px) {
+   above two card rows (439px with padding and border). Beside two card
+   columns with scroll bar (464px) and 2px of border they stay at least
+   that wide. */
+@container (max-height: 722px) and (min-width: 1138px) {
   .content {
     grid-template-rows: minmax(0, 1fr);
     /* 48px padding, 2.2 devices per height, 72px gap and padding */
     grid-template-columns:
       minmax(0, 1fr)
-      min((min(100cqh - 2px, 400px) - 48px) * 2.2 + 72px, 100cqw - 193px - 464px - 2px);
-    grid-template-areas: "cards pane";
+      min((min(100cqh - 2px, 400px) - 48px) * 2.2 + 72px, 100cqw - 464px - 2px);
+    grid-template-areas: "list pane";
   }
 
   .pane {
