@@ -16,8 +16,8 @@ describe('FragmentLibrariesCollection', () => {
     };
   }
 
-  describe('#sharedFragments', () => {
-    it('turns chapters of first library into fragments', () => {
+  describe('#fragments', () => {
+    it('turns chapters of all libraries into fragments', () => {
       const libraries = new FragmentLibrariesCollection([
         library({id: 3, title: 'Shared'}, {
           chapters: [
@@ -30,11 +30,48 @@ describe('FragmentLibrariesCollection', () => {
         })
       ]);
 
-      const fragments = libraries.sharedFragments();
+      const fragments = libraries.fragments();
 
-      expect(fragments.pluck('title')).toEqual(['Intro', 'Outro']);
-      expect(fragments.pluck('libraryId')).toEqual([3, 3]);
-      expect(fragments.pluck('chapterPermaId')).toEqual([100, 200]);
+      expect(pluck(fragments, 'title')).toEqual(['Intro', 'Outro', 'Other']);
+      expect(pluck(fragments, 'libraryId')).toEqual([3, 3, 4]);
+      expect(pluck(fragments, 'chapterPermaId')).toEqual([100, 200, 300]);
+    });
+
+    it('can be filtered by library', () => {
+      const libraries = new FragmentLibrariesCollection([
+        library({id: 3}, {
+          chapters: [{id: 1, permaId: 100, configuration: {title: 'Intro'}}]
+        }),
+        library({id: 4}, {
+          chapters: [{id: 3, permaId: 300, configuration: {title: 'Other'}}]
+        })
+      ]);
+
+      expect(pluck(libraries.fragments({libraryId: 4}), 'title')).toEqual(['Other']);
+    });
+
+    it('does not treat library without id as filter for all libraries', () => {
+      const libraries = new FragmentLibrariesCollection([
+        library({id: null}, {chapters: []}),
+        library({id: 4}, {
+          chapters: [{id: 3, permaId: 300, configuration: {title: 'Other'}}]
+        })
+      ]);
+
+      expect(libraries.fragments({libraryId: null})).toEqual([]);
+    });
+
+    it('reads category of fragments', () => {
+      const libraries = new FragmentLibrariesCollection([
+        library({id: 3}, {
+          chapters: [
+            {id: 1, permaId: 100, configuration: {fragment: {category: 'Intros'}}},
+            {id: 2, permaId: 200, configuration: {}}
+          ]
+        })
+      ]);
+
+      expect(pluck(libraries.fragments(), 'category')).toEqual(['Intros', undefined]);
     });
 
     it('treats chapters without fragment kind as section fragments', () => {
@@ -44,7 +81,7 @@ describe('FragmentLibrariesCollection', () => {
         })
       ]);
 
-      expect(libraries.sharedFragments().pluck('kind')).toEqual(['sections']);
+      expect(pluck(libraries.fragments(), 'kind')).toEqual(['sections']);
     });
 
     it('reads kind of content elements fragments', () => {
@@ -56,7 +93,7 @@ describe('FragmentLibrariesCollection', () => {
         })
       ]);
 
-      expect(libraries.sharedFragments().pluck('kind')).toEqual(['contentElements']);
+      expect(pluck(libraries.fragments(), 'kind')).toEqual(['contentElements']);
     });
 
     it('can be filtered by kind', () => {
@@ -72,16 +109,24 @@ describe('FragmentLibrariesCollection', () => {
         })
       ]);
 
-      expect(libraries.sharedFragments({kind: 'sections'}).pluck('title'))
+      expect(pluck(libraries.fragments({kind: 'sections'}), 'title'))
         .toEqual(['Intro']);
-      expect(libraries.sharedFragments({kind: 'contentElements'}).pluck('title'))
+      expect(pluck(libraries.fragments({kind: 'contentElements'}), 'title'))
         .toEqual(['Quote']);
+    });
+
+    it('returns the same fragment models on every call', () => {
+      const libraries = new FragmentLibrariesCollection([
+        library({id: 3}, {chapters: [{id: 1, permaId: 100, configuration: {}}]})
+      ]);
+
+      expect(libraries.fragments()[0]).toBe(libraries.fragments()[0]);
     });
 
     it('is empty without libraries', () => {
       const libraries = new FragmentLibrariesCollection([]);
 
-      expect(libraries.sharedFragments().length).toEqual(0);
+      expect(libraries.fragments().length).toEqual(0);
     });
 
     it('collects sections of the fragments chapter', () => {
@@ -99,10 +144,35 @@ describe('FragmentLibrariesCollection', () => {
         })
       ]);
 
-      const fragment = libraries.sharedFragments().first();
+      const fragment = libraries.fragments()[0];
 
       expect(fragment.get('sections').map(section => section.permaId)).toEqual([1000, 1200]);
       expect(fragment.firstSectionPermaId()).toEqual(1000);
+    });
+  });
+
+  describe('#categories', () => {
+    it('returns unique categories of fragments of kind in alphabetical order', () => {
+      const libraries = new FragmentLibrariesCollection([
+        library({id: 3}, {
+          chapters: [
+            {id: 1, permaId: 100, configuration: {fragment: {category: 'Quotes',
+                                                             kind: 'contentElements'}}},
+            {id: 2, permaId: 200, configuration: {fragment: {category: 'Intros'}}},
+            {id: 3, permaId: 300, configuration: {fragment: {kind: 'contentElements'}}}
+          ]
+        }),
+        library({id: 4}, {
+          chapters: [
+            {id: 4, permaId: 400, configuration: {fragment: {category: 'Boxes',
+                                                             kind: 'contentElements'}}},
+            {id: 5, permaId: 500, configuration: {fragment: {category: 'Quotes',
+                                                             kind: 'contentElements'}}}
+          ]
+        })
+      ]);
+
+      expect(libraries.categories({kind: 'contentElements'})).toEqual(['Boxes', 'Quotes']);
     });
   });
 
@@ -125,7 +195,7 @@ describe('FragmentLibrariesCollection', () => {
     ]);
 
     it('contain only the chapter, its sections and their content elements', () => {
-      const {collections} = libraries().sharedFragments().first().attributes;
+      const {collections} = libraries().fragments()[0].attributes;
 
       expect(collections.chapters.map(chapter => chapter.permaId)).toEqual([100]);
       expect(collections.sections.map(section => section.permaId)).toEqual([1000]);
@@ -133,7 +203,7 @@ describe('FragmentLibrariesCollection', () => {
     });
 
     it('contain files and storylines of the library', () => {
-      const {collections} = libraries().sharedFragments().first().attributes;
+      const {collections} = libraries().fragments()[0].attributes;
 
       expect(collections.imageFiles).toEqual([{permaId: 7}]);
       expect(collections.storylines).toHaveLength(1);
@@ -172,20 +242,20 @@ describe('FragmentLibrariesCollection', () => {
         }
       ]);
 
-      const fragments = libraries.sharedFragments();
+      const fragments = libraries.fragments();
 
-      expect(fragments.first().get('collections').linkedEntries.map(e => e.id)).toEqual([5]);
-      expect(fragments.last().get('collections').linkedEntries.map(e => e.id)).toEqual([6]);
+      expect(fragments[0].get('collections').linkedEntries.map(e => e.id)).toEqual([5]);
+      expect(fragments[fragments.length - 1].get('collections').linkedEntries.map(e => e.id)).toEqual([6]);
     });
 
     it('contain no widgets', () => {
-      const {collections} = libraries().sharedFragments().first().attributes;
+      const {collections} = libraries().fragments()[0].attributes;
 
       expect(collections.widgets).toEqual([]);
     });
 
     it('override collections of the entry seed', () => {
-      const fragment = libraries().sharedFragments().first();
+      const fragment = libraries().fragments()[0];
 
       const seed = fragment.seed({
         config: {theme: {}},
@@ -203,3 +273,7 @@ describe('FragmentLibrariesCollection', () => {
     });
   });
 });
+
+function pluck(fragments, attribute) {
+  return fragments.map(fragment => fragment.get(attribute));
+}

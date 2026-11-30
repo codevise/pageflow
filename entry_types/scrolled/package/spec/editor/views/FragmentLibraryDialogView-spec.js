@@ -95,7 +95,7 @@ describe('FragmentLibraryDialogView', () => {
       .toContain('No fragments yet.');
   });
 
-  it('only renders fragments of first library', () => {
+  it('renders fragments of all libraries', () => {
     showDialog([
       library({id: 3, title: 'Shared'},
               [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
@@ -105,7 +105,7 @@ describe('FragmentLibraryDialogView', () => {
               [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
     ]);
 
-    expect(cardTitles()).toEqual(['Intro']);
+    expect(cardTitles()).toEqual(['Intro', 'Outro']);
   });
 
   it('renders card per fragment', () => {

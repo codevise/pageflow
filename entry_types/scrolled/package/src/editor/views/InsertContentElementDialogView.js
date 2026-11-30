@@ -7,6 +7,7 @@ import {features} from 'pageflow/frontend';
 import {TabsView, cssModulesUtils} from 'pageflow/ui';
 
 import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
+import {FragmentsCollection} from '../collections/FragmentsCollection';
 
 import {FragmentThumbnailView} from './FragmentThumbnailView';
 import {dialogView} from './mixins/dialogView';
@@ -98,7 +99,7 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
       const libraries = new FragmentLibrariesCollection();
 
       this.fragmentsPromise = libraries.fetch().then(
-        () => libraries.sharedFragments({kind: 'contentElements'})
+        () => new FragmentsCollection(libraries.fragments({kind: 'contentElements'}))
       );
       this.fragmentsPromise.fail(() => {
         this.fragmentsPromise = null;

@@ -6,6 +6,7 @@ import {app, CollectionView, getLocalStorage} from 'pageflow/editor';
 import {cssModulesUtils} from 'pageflow/ui';
 
 import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
+import {FragmentsCollection} from '../collections/FragmentsCollection';
 
 import {FragmentPreviewView} from './FragmentPreviewView';
 import {FragmentThumbnailView} from './FragmentThumbnailView';
@@ -82,7 +83,7 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
       return;
     }
 
-    this.fragments = this.libraries.sharedFragments({kind: 'sections'});
+    this.fragments = new FragmentsCollection(this.libraries.fragments({kind: 'sections'}));
 
     this.subview(new CollectionView({
       el: this.ui.cards,
