@@ -41,6 +41,27 @@ describe('ScrolledEntry#extractContentElementsToFragmentLibrary', () => {
     expect(new URLSearchParams(requests[0].requestBody).get('title')).toEqual('Quote');
   });
 
+  it('posts category and library id', () => {
+    const {entry, requests} = testContext;
+
+    entry.extractContentElementsToFragmentLibrary([{id: 20}], {category: 'Intros', libraryId: 5});
+
+    const params = new URLSearchParams(requests[0].requestBody);
+    expect(params.get('category')).toEqual('Intros');
+    expect(params.get('library_id')).toEqual('5');
+    expect(params.has('new_library_title')).toBe(false);
+  });
+
+  it('posts title of new library', () => {
+    const {entry, requests} = testContext;
+
+    entry.extractContentElementsToFragmentLibrary([{id: 20}], {newLibraryTitle: 'Election'});
+
+    const params = new URLSearchParams(requests[0].requestBody);
+    expect(params.get('new_library_title')).toEqual('Election');
+    expect(params.has('library_id')).toBe(false);
+  });
+
   it('resolves once library responds without body', async () => {
     const {entry, server} = testContext;
 

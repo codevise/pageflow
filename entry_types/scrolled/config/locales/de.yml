@@ -1470,23 +1470,30 @@ de:
         placeholder: Beitrag auswählen
         show_entries: Beiträge anzeigen
       extract_content_elements_fragment_menu_item:
-        extracted: Zu geteilten Fragmenten hinzugefügt
-        extracting: Wird zu geteilten Fragmenten hinzugefügt...
-        failed: Die Elemente konnten nicht zu den geteilten Fragmenten hinzugefügt werden.
-        forbidden: Sie dürfen den geteilten Fragmenten dieses Kontos keine Elemente hinzufügen.
-        label: Zu geteilten Fragmenten hinzufügen...
+        extracted: Zur Fragmentbibliothek hinzugefügt
+        extracting: Wird zur Fragmentbibliothek hinzugefügt...
+        failed: Die Elemente konnten nicht zur Fragmentbibliothek hinzugefügt werden.
+        forbidden: Sie dürfen dieser Fragmentbibliothek keine Elemente hinzufügen.
+        label: Zu Fragmentbibliothek hinzufügen...
       extract_fragment:
         cancel: Abbrechen
-        header: Zu geteilten Fragmenten hinzufügen
+        category: Kategorie
+        header: Zu Fragmentbibliothek hinzufügen
+        library: Bibliothek
+        load_failed: Die Fragmentbibliotheken konnten nicht geladen werden.
         name: Name des Fragments
+        new_category: Kategorie anlegen
+        new_library: Neue Bibliothek...
+        new_library_title: Name der neuen Bibliothek
         shared_hint: Fragmente werden mit allen Beiträgen des Kontos und allen Mitgliedern mit Bearbeitungsrechten geteilt.
+        show_categories: Kategorien anzeigen
         submit: Hinzufügen
       extract_sections_fragment_menu_item:
-        extracted: Zu geteilten Fragmenten hinzugefügt
-        extracting: Wird zu geteilten Fragmenten hinzugefügt...
-        failed: Die Abschnitte konnten nicht zu den geteilten Fragmenten hinzugefügt werden.
-        forbidden: Sie dürfen den geteilten Fragmenten dieses Kontos keine Abschnitte hinzufügen.
-        label: Zu geteilten Fragmenten hinzufügen...
+        extracted: Zur Fragmentbibliothek hinzugefügt
+        extracting: Wird zur Fragmentbibliothek hinzugefügt...
+        failed: Die Abschnitte konnten nicht zur Fragmentbibliothek hinzugefügt werden.
+        forbidden: Sie dürfen dieser Fragmentbibliothek keine Abschnitte hinzufügen.
+        label: Zu Fragmentbibliothek hinzufügen...
       fragment_library:
         blank_slate: Noch keine Fragmente vorhanden.
         cancel: Abbrechen

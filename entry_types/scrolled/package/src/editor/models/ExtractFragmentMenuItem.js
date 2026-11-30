@@ -2,6 +2,7 @@ import Backbone from 'backbone';
 import I18n from 'i18n-js';
 import {app} from 'pageflow/editor';
 
+import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
 import {ExtractFragmentDialogView} from '../views/ExtractFragmentDialogView';
 
 export const ExtractFragmentMenuItem = Backbone.Model.extend({
@@ -10,23 +11,37 @@ export const ExtractFragmentMenuItem = Backbone.Model.extend({
   },
 
   selected() {
-    ExtractFragmentDialogView.show({
-      onSubmit: title => this.extract(title)
-    });
+    const libraries = new FragmentLibrariesCollection();
+
+    return Promise.resolve(libraries.fetch()).then(
+      () => ExtractFragmentDialogView.show({
+        libraries,
+        kind: this.fragmentKind,
+        onSubmit: options => this.extract(options)
+      }),
+      () => app.trigger('error', {
+        message: I18n.t('pageflow_scrolled.editor.extract_fragment.load_failed')
+      })
+    );
   },
 
-  extract(title) {
+  extract(options) {
+    this.trigger('extract');
     this.update('extracting', {disabled: true});
 
-    return this.extractToFragmentLibrary({title}).then(
+    return this.extractToFragmentLibrary(options).then(
       () => this.update('extracted', {disabled: true}),
       ({status}) => {
         this.update('label', {disabled: false});
-        app.trigger('error', {
-          message: I18n.t(`${this.translationKeyPrefix}.${status === 403 ? 'forbidden' : 'failed'}`)
-        });
+        this.reportError(status);
       }
     );
+  },
+
+  reportError(status) {
+    app.trigger('error', {
+      message: I18n.t(`${this.translationKeyPrefix}.${status === 403 ? 'forbidden' : 'failed'}`)
+    });
   },
 
   update(labelKey, {disabled}) {

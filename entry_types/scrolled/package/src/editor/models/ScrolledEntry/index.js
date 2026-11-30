@@ -230,24 +230,24 @@ export const ScrolledEntry = Entry.extend({
     return duplicateContentElement(this, contentElement);
   },
 
-  extractContentElementsToFragmentLibrary(items, {title} = {}) {
+  extractContentElementsToFragmentLibrary(items, options = {}) {
     return Promise.resolve($.ajax({
       url: `${this.url()}/scrolled/content_element_fragment_extractions`,
       type: 'POST',
       data: {
         content_element_ids: items.map(({id}) => id),
-        title
+        ...fragmentExtractionParams(options)
       }
     })).then(() => undefined);
   },
 
-  extractSectionsToFragmentLibrary(sections, {title} = {}) {
+  extractSectionsToFragmentLibrary(sections, options = {}) {
     return Promise.resolve($.ajax({
       url: `${this.url()}/scrolled/section_fragment_extractions`,
       type: 'POST',
       data: {
         section_ids: sections.map(section => section.id),
-        title
+        ...fragmentExtractionParams(options)
       }
     })).then(() => undefined);
   },
@@ -572,6 +572,15 @@ export const ScrolledEntry = Entry.extend({
     return !!this.get('currentExcursionId');
   }
 });
+
+function fragmentExtractionParams({title, category, libraryId, newLibraryTitle}) {
+  return Object.fromEntries(Object.entries({
+    title,
+    category,
+    library_id: libraryId,
+    new_library_title: newLibraryTitle
+  }).filter(([, value]) => value !== undefined));
+}
 
 function dasherize(text) {
   return (

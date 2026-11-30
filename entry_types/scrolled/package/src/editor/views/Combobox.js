@@ -6,7 +6,7 @@ import styles from './Combobox.module.css';
 
 export function Combobox({
   label, labelClassName, placeholder, buttonLabel, noMatchesText,
-  displayValue, onInputChange, children, ...props
+  displayValue, onInputChange, onInputBlur, onInputKeyDown, children, ...props
 }) {
   const buttonRef = useRef();
   const hasOptions = React.Children.toArray(children).length > 0;
@@ -24,7 +24,9 @@ export function Combobox({
                                     placeholder={placeholder}
                                     displayValue={displayValue}
                                     onClick={() => !open && buttonRef.current.click()}
-                                    onChange={onInputChange} />
+                                    onChange={onInputChange}
+                                    onBlur={onInputBlur}
+                                    onKeyDown={onInputKeyDown} />
             <HeadlessCombobox.Button ref={buttonRef}
                                      className={styles.button}
                                      aria-label={buttonLabel} />

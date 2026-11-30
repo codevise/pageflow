@@ -13,9 +13,19 @@
   margin-bottom: 4px;
 }
 
-.input {
+.input,
+.librarySelect,
+.newLibraryTitleInput {
   box-sizing: border-box;
   width: 100%;
+}
+
+.form .categoryField {
+  position: relative;
+}
+
+.form .newLibraryField[hidden] {
+  display: none;
 }
 
 .form .hint {
