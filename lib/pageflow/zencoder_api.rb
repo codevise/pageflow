@@ -9,7 +9,7 @@ module Pageflow
       with_exception_translation do
         response = Zencoder::Job.create(input: definition.input_s3_url,
                                         outputs: definition.outputs)
-        raise translate_zencoder_errors(response.errors) unless response.success?
+        raise_zencoder_error(response) unless response.success?
 
         response.body['id']
       end
@@ -19,7 +19,7 @@ module Pageflow
       with_exception_translation do
         response = Zencoder::Job.progress(job_id)
 
-        raise translate_zencoder_errors(response.errors) unless response.success?
+        raise_zencoder_error(response) unless response.success?
 
         {
           state: response.body['state'],
@@ -38,7 +38,7 @@ module Pageflow
       with_exception_translation do
         response = Zencoder::Job.details(job_id)
 
-        raise translate_zencoder_errors(response.errors) unless response.success?
+        raise_zencoder_error(response) unless response.success?
 
         input_details = response.body['job']['input_media_file']
         outputs_details = response.body['job']['output_media_files']
@@ -71,8 +71,12 @@ module Pageflow
       raise RecoverableError, e.message
     end
 
-    def translate_zencoder_errors(errors)
-      raise UnrecoverableError, "Zencoder responded with errors:\n#{errors * "\n"}"
+    def raise_zencoder_error(response)
+      if response.code.to_i == 429 || response.code.to_i >= 500
+        raise RecoverableError, "Zencoder responded with status #{response.code}."
+      end
+
+      raise UnrecoverableError, "Zencoder responded with errors:\n#{response.errors * "\n"}"
     end
   end
 end
