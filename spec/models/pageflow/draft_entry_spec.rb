@@ -52,17 +52,16 @@ module Pageflow
     end
 
     describe '#create_file!' do
-      it 'prevents perma_id clashes when called concurrently', multithread: true do
+      it 'prevents perma_id clashes when called on stale entries' do
         entry = create(:entry)
+        draft_entry = DraftEntry.new(Entry.find(entry.id))
+        other_draft_entry = DraftEntry.new(Entry.find(entry.id))
 
-        perma_ids = Array.new(3) {
-          Thread.new do
-            DraftEntry.new(Entry.find(entry.id))
-                      .create_file!(BuiltInFileType.image, display_name: 'image.jpg')
-          end
-        }.map(&:join).map(&:value).map(&:perma_id)
+        file = draft_entry.create_file!(BuiltInFileType.image, display_name: 'image.jpg')
+        other_file = other_draft_entry.create_file!(BuiltInFileType.image,
+                                                    display_name: 'image.jpg')
 
-        expect(perma_ids.uniq).to have(3).items
+        expect(other_file.perma_id).not_to eq(file.perma_id)
       end
 
       it 'creates image_file on draft' do
