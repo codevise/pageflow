@@ -34,8 +34,11 @@ module PageflowScrolled
 
     # see https://github.com/reactjs/react-rails/issues/970#issuecomment-476338244
     class ShakapackerSplitChunksManifestContainer
-      CLIENT_EXEC =
-        %r{__webpack_exec__\("./node_modules/webpack-dev-server/client/index\.js[^"]*"\),}
+      CLIENT_EXEC = %r{
+        __webpack_exec__\("./node_modules/
+        (?:@rspack/dev-server|webpack-dev-server)
+        /client/index\.js[^"]*"\),
+      }x
 
       def find_asset(logical_path) # rubocop:todo Metrics/AbcSize
         asset_paths = Shakapacker.manifest.lookup_pack_with_chunks(logical_path,
@@ -52,7 +55,7 @@ module PageflowScrolled
               dev_server_asset =
                 URI.open("#{ds.protocol}://#{ds.host_with_port}#{asset_path}").read # rubocop:disable Security/Open
 
-              # Remove webpack-dev-server client code that tries to
+              # Remove dev server client code that tries to
               # interact with browser globals:
               dev_server_asset.sub!(CLIENT_EXEC, '/*\0*/')
 
