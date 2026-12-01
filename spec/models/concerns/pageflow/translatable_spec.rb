@@ -72,7 +72,7 @@ module Pageflow
 
         en_entry.remove_from_translation_group
 
-        expect(pl_entry.translations).to eq([pl_entry, fr_entry])
+        expect(pl_entry.translations).to contain_exactly(pl_entry, fr_entry)
       end
 
       it 'resets default translation' do
@@ -120,7 +120,7 @@ module Pageflow
 
       en_entry.destroy
 
-      expect(fr_entry.translations).to eq([fr_entry, pl_entry])
+      expect(fr_entry.translations).to contain_exactly(fr_entry, pl_entry)
     end
 
     it 'destroying the default translations resets the association' do

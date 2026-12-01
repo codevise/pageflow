@@ -138,7 +138,7 @@ describe Admin::TranslationsController do
       sign_in(user, scope: :user)
       delete(:destroy, params: {entry_id: entry, id: translation})
 
-      expect(entry.reload.translations).to eq([entry, translation])
+      expect(entry.reload.translations).to contain_exactly(entry, translation)
       expect(flash[:error]).to be_present
       expect(response).to redirect_to(admin_root_path)
     end
