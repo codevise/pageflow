@@ -4,7 +4,7 @@ module Pageflow
     extend self
 
     SUPPORTED = ['>= 7.2', '< 8.2'].freeze
-    DEFAULT = '~> 7.2.0'.freeze
+    DEFAULT = '~> 8.1.0'.freeze
 
     def detect
       from_env || DEFAULT
