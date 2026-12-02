@@ -500,6 +500,21 @@ describe('useSection', () => {
 
     expect(section.fullHeight).toEqual(true)
   });
+
+  it('falls back to scroll transition for sections without transition', () => {
+    const {result} = renderHookInEntry(
+      () => useSection({sectionPermaId: 101}),
+      {
+        seed: {
+          sections: [{permaId: 101, configuration: {transition: undefined}}],
+        }
+      }
+    );
+
+    const section = result.current;
+
+    expect(section.transition).toEqual('scroll')
+  });
 });
 
 describe('useSectionPermaIdOfSubject', () => {

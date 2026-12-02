@@ -228,6 +228,7 @@ function sectionData(section) {
 export function normalizeSectionConfigurationData(configuration) {
   return {
     ...configuration,
+    transition: configuration.transition || 'scroll',
     ...(configuration.backdropType === 'contentElement' ? {fullHeight: true} : {})
   };
 }
