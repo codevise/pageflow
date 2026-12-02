@@ -1299,6 +1299,10 @@ de:
         hint: Ziehe ein Rechteck, um den wichtigsten Bereich des Bildes zu markieren.
         reset: Zurücksetzen
         save: Speichern
+      category_combobox:
+        label: Kategorie
+        new_category: Kategorie anlegen
+        show_categories: Kategorien anzeigen
       chapter_menu_items:
         copy_permalink: Permalink kopieren
         move_to_main: In Kapitel umwandeln
@@ -1477,16 +1481,13 @@ de:
         label: Zu Fragmentbibliothek hinzufügen...
       extract_fragment:
         cancel: Abbrechen
-        category: Kategorie
         header: Zu Fragmentbibliothek hinzufügen
         library: Bibliothek
         load_failed: Die Fragmentbibliotheken konnten nicht geladen werden.
         name: Name des Fragments
-        new_category: Kategorie anlegen
         new_library: Neue Bibliothek...
         new_library_title: Name der neuen Bibliothek
         shared_hint: Fragmente werden mit allen Beiträgen des Kontos und allen Mitgliedern mit Bearbeitungsrechten geteilt.
-        show_categories: Kategorien anzeigen
         submit: Hinzufügen
       extract_sections_fragment_menu_item:
         extracted: Zur Fragmentbibliothek hinzugefügt

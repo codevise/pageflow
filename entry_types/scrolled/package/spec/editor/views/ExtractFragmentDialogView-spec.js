@@ -3,7 +3,7 @@ import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesC
 
 import {useFakeTranslations, renderBackboneView as render} from 'pageflow/testHelpers';
 
-import {fireEvent, within} from '@testing-library/dom';
+import {within} from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/extend-expect';
 
@@ -11,15 +11,14 @@ describe('ExtractFragmentDialogView', () => {
   useFakeTranslations({
     'pageflow_scrolled.editor.extract_fragment.header': 'Add to fragment library',
     'pageflow_scrolled.editor.extract_fragment.name': 'Name',
-    'pageflow_scrolled.editor.extract_fragment.category': 'Category',
     'pageflow_scrolled.editor.extract_fragment.library': 'Library',
-    'pageflow_scrolled.editor.extract_fragment.new_category': 'Create category',
     'pageflow_scrolled.editor.extract_fragment.new_library': 'New library...',
     'pageflow_scrolled.editor.extract_fragment.new_library_title': 'Name of new library',
     'pageflow_scrolled.editor.extract_fragment.submit': 'Add',
     'pageflow_scrolled.editor.extract_fragment.cancel': 'Cancel',
     'pageflow_scrolled.editor.extract_fragment.shared_hint': 'Fragments are shared.',
-    'pageflow_scrolled.editor.extract_fragment.show_categories': 'Show categories'
+    'pageflow_scrolled.editor.category_combobox.label': 'Category',
+    'pageflow_scrolled.editor.category_combobox.show_categories': 'Show categories'
   });
 
   beforeEach(() => window.localStorage.clear());
@@ -46,14 +45,6 @@ describe('ExtractFragmentDialogView', () => {
     });
 
     return {view, onSubmit, ...render(view)};
-  }
-
-  function librariesWithCategories(...categories) {
-    return [
-      library({id: 3}, categories.map((category, index) => ({
-        id: index + 1, permaId: (index + 1) * 100, configuration: {fragment: {category}}
-      })))
-    ];
   }
 
   function suggestedCategories(getByRole) {
@@ -126,133 +117,6 @@ describe('ExtractFragmentDialogView', () => {
     await user.click(getByRole('button', {name: 'Category Show categories'}));
 
     expect(suggestedCategories(getByRole)).toEqual(['Quotes']);
-  });
-
-  it('filters suggested categories by typed text', async () => {
-    const user = userEvent.setup();
-    const {getByRole} = renderDialog({
-      libraries: [
-        library({id: 3}, [
-          {id: 1, permaId: 100, configuration: {fragment: {category: 'Intros'}}},
-          {id: 2, permaId: 200, configuration: {fragment: {category: 'Outros'}}}
-        ])
-      ]
-    });
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'int');
-
-    expect(suggestedCategories(getByRole)).toEqual(['intCreate category', 'Intros']);
-  });
-
-  it('suggests existing category instead of new one if typed text matches', async () => {
-    const user = userEvent.setup();
-    const {getByRole} = renderDialog({libraries: librariesWithCategories('Intros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'intros');
-
-    expect(suggestedCategories(getByRole)).toEqual(['Intros']);
-  });
-
-  it('selects first suggestion when enter is pressed', async () => {
-    const user = userEvent.setup();
-    const {getByRole} = renderDialog({libraries: librariesWithCategories('Intros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'intros{Enter}');
-
-    expect(getByRole('combobox', {name: 'Category'})).toHaveValue('Intros');
-  });
-
-  it('submits new category typed before enter is pressed twice', async () => {
-    const user = userEvent.setup();
-    const {getByRole, onSubmit} = renderDialog({libraries: librariesWithCategories('Intros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'Teaser{Enter}{Enter}');
-
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: 'Teaser'}));
-  });
-
-  it('submits category typed without suggestions when enter is pressed', async () => {
-    const user = userEvent.setup();
-    const {getByRole, onSubmit} = renderDialog();
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'Teaser{Enter}{Enter}');
-
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: 'Teaser'}));
-  });
-
-  it('submits suggestion clicked while typing', async () => {
-    const user = userEvent.setup();
-    const {getByRole, onSubmit} = renderDialog({libraries: librariesWithCategories('Outros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'tros');
-    await user.click(getByRole('option', {name: 'Outros'}));
-    await user.click(getByRole('button', {name: 'Add'}));
-
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: 'Outros'}));
-  });
-
-  it('keeps suggestions while focus moves to clicked suggestion', async () => {
-    const user = userEvent.setup();
-    const {getByRole} = renderDialog({libraries: librariesWithCategories('Outros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'tros');
-    fireEvent.blur(getByRole('combobox', {name: 'Category'}),
-                   {relatedTarget: getByRole('option', {name: 'Outros'})});
-
-    expect(suggestedCategories(getByRole)).toEqual(['trosCreate category', 'Outros']);
-  });
-
-  it('keeps typed category when input loses focus', async () => {
-    const user = userEvent.setup();
-    const {getByRole} = renderDialog({libraries: librariesWithCategories('Intros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), ' Outros ');
-    await user.click(getByRole('heading'));
-
-    expect(getByRole('combobox', {name: 'Category'})).toHaveValue('Outros');
-  });
-
-  it('submits existing category if typed text matches', async () => {
-    const user = userEvent.setup();
-    const {getByRole, onSubmit} = renderDialog({libraries: librariesWithCategories('Intros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'intros');
-    await user.click(getByRole('button', {name: 'Add'}));
-
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: 'Intros'}));
-  });
-
-  it('suggests all categories when reopened after typing', async () => {
-    const user = userEvent.setup();
-    const {getByRole} = renderDialog({libraries: librariesWithCategories('Intros', 'Outros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'Out');
-    await user.click(getByRole('heading'));
-    await user.click(getByRole('button', {name: 'Category Show categories'}));
-
-    expect(suggestedCategories(getByRole)).toEqual(['Intros', 'Outros']);
-  });
-
-  it('discards typed text when escape is pressed', async () => {
-    const user = userEvent.setup();
-    const {getByRole, onSubmit} = renderDialog();
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'Outros{Escape}');
-    await user.click(getByRole('button', {name: 'Add'}));
-
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: ''}));
-  });
-
-  it('clears category when input is emptied', async () => {
-    const user = userEvent.setup();
-    const {getByRole, onSubmit} = renderDialog({libraries: librariesWithCategories('Intros')});
-
-    await user.type(getByRole('combobox', {name: 'Category'}), 'Intros');
-    await user.click(getByRole('heading'));
-    await user.clear(getByRole('combobox', {name: 'Category'}));
-    await user.click(getByRole('button', {name: 'Add'}));
-
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: ''}));
   });
 
   it('submits selected category', async () => {

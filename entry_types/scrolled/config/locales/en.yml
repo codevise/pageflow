@@ -1281,6 +1281,10 @@ en:
         hint: Drag to select the most important part of the image.
         reset: Reset
         save: Save
+      category_combobox:
+        label: Category
+        new_category: Create category
+        show_categories: Show categories
       chapter_menu_items:
         copy_permalink: Copy permalink
         move_to_main: Turn into chapter
@@ -1459,16 +1463,13 @@ en:
         label: Add to fragment library...
       extract_fragment:
         cancel: Cancel
-        category: Category
         header: Add to fragment library
         library: Library
         load_failed: The fragment libraries could not be loaded.
         name: Name of the fragment
-        new_category: Create category
         new_library: New library...
         new_library_title: Name of the new library
         shared_hint: Fragments are shared across all entries of the account and all its members with editor access.
-        show_categories: Show categories
         submit: Add
       extract_sections_fragment_menu_item:
         extracted: Added to fragment library
