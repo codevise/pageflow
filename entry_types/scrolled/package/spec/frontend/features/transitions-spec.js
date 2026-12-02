@@ -110,4 +110,31 @@ describe('transitions', () => {
     expect(getSectionByPermaId(2)).not.toHaveFadedOutForeground();
     expect(getSectionByPermaId(3)).toHaveFadedOutForeground();
   });
+
+  it('treats sections without transition like sections with scroll transition', () => {
+    const {getSectionByPermaId} = renderEntry({
+      seed: {
+        sections: [
+          {
+            permaId: 1,
+            configuration: {
+              transition: 'fade',
+              fullHeight: true
+            }
+          },
+          {
+            permaId: 2,
+            configuration: {
+              transition: undefined,
+              fullHeight: true
+            }
+          }
+        ]
+      }
+    });
+
+    getSectionByPermaId(1).simulateScrollingIntoView();
+
+    expect(getSectionByPermaId(2)).not.toHaveFadedOutForeground();
+  });
 });
