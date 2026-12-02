@@ -14,10 +14,10 @@ module PageflowScrolled
                                                  new_library_title: params[:new_library_title])
 
         authorize!(:update, library)
-        library.extract_sections_from(entry: @entry,
-                                      sections: find_sections,
-                                      title: params[:title],
-                                      category: params[:category])
+        library.sections_fragments.extract_from(entry: @entry,
+                                                sections: find_sections,
+                                                title: params[:title],
+                                                category: params[:category])
 
         head :created
       rescue ActiveRecord::RecordNotFound

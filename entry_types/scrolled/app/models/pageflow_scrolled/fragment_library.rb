@@ -54,6 +54,24 @@ module PageflowScrolled
       @content ||= RevisionContent.new(entry.draft, include_hidden: true)
     end
 
+    def fragments
+      Fragment::Collection.new(self)
+    end
+
+    def sections_fragments
+      Fragment::Collection.new(self, SectionsFragment)
+    end
+
+    def content_elements_fragments
+      Fragment::Collection.new(self, ContentElementsFragment)
+    end
+
+    def persist!(locale:)
+      return if persisted?
+
+      @entry = create_entry(locale:)
+    end
+
     def copy_sections_to(fragment_perma_id:, entry:, chapter:)
       SectionsCopy
         .new(source_entry: self.entry, destination_entry: entry)
@@ -69,28 +87,6 @@ module PageflowScrolled
           configuration: rewrite.content_element_configuration(content_element.type_name,
                                                                content_element.configuration)
         )
-      end
-    end
-
-    def extract_sections_from(entry:, sections:, title: nil, category: nil)
-      ActiveRecord::Base.transaction do
-        @entry ||= create_entry(locale: entry.locale)
-
-        SectionsCopy
-          .new(source_entry: entry, destination_entry: self.entry)
-          .perform(sections,
-                   chapter: create_chapter(fragment_chapter_configuration(title:, category:)))
-      end
-    end
-
-    def extract_content_elements_from(entry:, content_elements:, title: nil, category: nil)
-      ActiveRecord::Base.transaction do
-        @entry ||= create_entry(locale: entry.locale)
-
-        ContentElementsCopy
-          .new(source_entry: entry, destination_entry: self.entry)
-          .perform(content_elements,
-                   section: create_content_elements_fragment_section(title:, category:))
       end
     end
 
@@ -120,30 +116,6 @@ module PageflowScrolled
           title: title(locale:)
         )
       )
-    end
-
-    def create_content_elements_fragment_section(title:, category:)
-      chapter = create_chapter(
-        fragment_chapter_configuration(title:, category:, kind: 'contentElements')
-      )
-
-      chapter.sections.create!(position: 0, configuration: {})
-    end
-
-    def fragment_chapter_configuration(title:, category:, kind: nil)
-      fragment = {'kind' => kind, 'category' => category.presence&.strip}.compact
-
-      {
-        'title' => title.presence&.strip,
-        'fragment' => fragment.presence
-      }.compact
-    end
-
-    def create_chapter(configuration)
-      storyline = content.main_storyline
-
-      storyline.chapters.create!(position: (storyline.chapters.maximum(:position) || -1) + 1,
-                                 configuration:)
     end
 
     # @api private
