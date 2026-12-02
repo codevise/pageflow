@@ -2,8 +2,10 @@ import Marionette from 'backbone.marionette';
 
 import {FragmentListView} from 'editor/views/FragmentListView';
 import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesCollection';
+import {EditFragmentDialogView} from 'editor/views/EditFragmentDialogView';
 
 import {renderBackboneView, useFakeTranslations} from 'pageflow/testHelpers';
+import {within} from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/extend-expect';
 
@@ -11,25 +13,33 @@ describe('FragmentListView', () => {
   useFakeTranslations({
     'pageflow_scrolled.editor.fragment_list.all': 'All',
     'pageflow_scrolled.editor.fragment_list.uncategorized': 'Uncategorized',
-    'pageflow_scrolled.editor.fragment_list.libraries': 'Libraries'
+    'pageflow_scrolled.editor.fragment_list.libraries': 'Libraries',
+    'pageflow_scrolled.editor.fragment_list.actions': 'Actions',
+    'pageflow_scrolled.editor.fragment_list.edit': 'Edit...'
   });
 
   beforeEach(() => window.localStorage.clear());
 
   const CardView = Marionette.ItemView.extend({
     tagName: 'li',
-    template: () => '',
+    template: () => '<span data-title></span><div data-menu></div>',
+
+    ui: {
+      title: '[data-title]',
+      menu: '[data-menu]'
+    },
 
     onRender() {
-      this.el.textContent = `${this.options.prefix || ''}${this.model.get('title')}`;
+      this.ui.title.text(`${this.options.prefix || ''}${this.model.get('title')}`);
       this.el.setAttribute('data-card', '');
     }
   });
 
-  function library(id, title, chapters) {
+  function library(id, title, chapters, attributes = {}) {
     return {
       id,
       title,
+      ...attributes,
       collections: {
         chapters: chapters.map(([chapterTitle, fragment = {}], index) => ({
           id: id * 100 + index,
@@ -227,5 +237,81 @@ describe('FragmentListView', () => {
 
     expect(listener.mock.calls[0][0].map(fragment => fragment.get('title')))
       .toEqual(['Results']);
+  });
+
+  describe('fragment menu', () => {
+    let menuContainer;
+
+    beforeEach(() => {
+      menuContainer = document.createElement('div');
+      menuContainer.id = 'editor_menu_container';
+      document.body.appendChild(menuContainer);
+    });
+
+    afterEach(() => {
+      menuContainer.remove();
+      jest.restoreAllMocks();
+    });
+
+    it('is rendered for fragments of libraries user may update', () => {
+      const {queryAllByRole} = renderList([
+        library(1, 'Shared', [['Intro'], ['Outro']], {canUpdate: true}),
+        library(2, 'Other', [['Other']])
+      ]);
+
+      expect(queryAllByRole('button', {name: 'Actions'})).toHaveLength(2);
+    });
+
+    it('opens edit dialog for fragment', async () => {
+      const user = userEvent.setup();
+      const show = jest.spyOn(EditFragmentDialogView, 'show').mockImplementation(() => {});
+      const {view, getByRole} = renderList([
+        library(1, 'Shared', [['Intro']], {canUpdate: true})
+      ]);
+
+      await user.click(getByRole('button', {name: 'Actions'}));
+      await user.click(within(menuContainer).getByRole('link', {name: 'Edit...'}));
+
+      expect(show).toHaveBeenCalledWith({
+        fragment: expect.objectContaining({attributes: expect.objectContaining({title: 'Intro'})}),
+        libraries: view.options.libraries
+      });
+    });
+  });
+
+  it('regroups fragments when category of fragment changes', () => {
+    const {view, container, getAllByRole} = renderList([
+      library(1, 'Shared', [['Intro', {category: 'Intros'}], ['Outro', {category: 'Outros'}]])
+    ]);
+
+    view.options.libraries.fragments().at(-1).set('category', 'Intros');
+
+    expect(getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Intros']);
+    expect(cardTexts(container)).toEqual(['Intro', 'Outro']);
+  });
+
+  it('keeps selected library when fragment changes', async () => {
+    const user = userEvent.setup();
+    const {view, container, getByRole} = renderList([
+      library(1, 'Shared', [['Intro']]),
+      library(2, 'Other', [['Other']])
+    ]);
+
+    await user.click(getByRole('button', {name: 'Other'}));
+    view.options.libraries.fragments().at(-1).set('title', 'Renamed');
+
+    expect(cardTexts(container)).toEqual(['Renamed']);
+  });
+
+  it('triggers filter event when fragment changes', () => {
+    const {view} = renderList([library(1, 'Shared', [['Intro']])]);
+    const listener = jest.fn();
+
+    view.on('filter', listener);
+    view.options.libraries.fragments()[0].set('title', 'Renamed');
+
+    expect(listener).toHaveBeenCalledWith([
+      expect.objectContaining({attributes: expect.objectContaining({title: 'Renamed'})})
+    ]);
   });
 });

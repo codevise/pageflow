@@ -208,11 +208,11 @@ describe('FragmentLibraryDialogView', () => {
                {id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
     ]);
 
-    const cardButtons = view.el.querySelectorAll(`.${styles.cardButton}`);
+    const cardButtons = view.el.querySelectorAll(cssModulesUtils.selector(styles, 'cardButton'));
     cardButtons[1].click();
 
-    expect(cardButtons[1].classList).toContain(styles.selectedCard);
-    expect(cardButtons[0].classList).not.toContain(styles.selectedCard);
+    expect(cardButtons[1].closest('li').classList).toContain(styles.selectedCard);
+    expect(cardButtons[0].closest('li').classList).not.toContain(styles.selectedCard);
   });
 });
 
@@ -371,7 +371,7 @@ describe('FragmentLibraryDialogView preview pane', () => {
     const showCollections = jest.spyOn(FragmentPreviewView.prototype, 'showCollections');
     showDialog();
 
-    view.el.querySelectorAll(`.${styles.cardButton}`)[1].click();
+    view.el.querySelectorAll(cssModulesUtils.selector(styles, 'cardButton'))[1].click();
 
     expect(showCollections).toHaveBeenLastCalledWith(expect.objectContaining({
       sections: [expect.objectContaining({permaId: 1100})]

@@ -47,29 +47,58 @@
 }
 
 .card {
+  position: relative;
   margin: 0;
-}
-
-.cardButton {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
   padding: space(2);
   border: solid 3px transparent;
   border-radius: rounded();
-  background: none;
-  cursor: pointer;
-  text-align: left;
   color: var(--ui-on-surface-color);
 }
 
-.cardButton:hover {
+.card:hover {
   background-color: var(--ui-selection-color-lighter);
 }
 
 .selectedCard {
   background-color: var(--ui-selection-color-lighter);
   border-color: var(--ui-selection-color);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: space(1);
+  margin-top: 5px;
+}
+
+.cardButton {
+  composes: unstyledButton from './buttons.module.css';
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cardButton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.cardButton:focus-visible {
+  outline: none;
+}
+
+.cardButton:focus-visible::after {
+  border-radius: rounded();
+  outline: solid 2px var(--ui-selection-color);
+}
+
+.menu {
+  flex-shrink: 0;
 }
 
 .thumbnail {
@@ -86,11 +115,10 @@
 .cardTitle {
   display: block;
   height: 1.3em;
-  margin-top: 5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .pane {

@@ -11,7 +11,7 @@ export const FragmentLibrary = Backbone.Model.extend({
   },
 
   updateFragments() {
-    this.fragments.set(fragmentAttributes(this));
+    this.fragments.set(fragmentAttributes(this), {library: this});
   }
 });
 

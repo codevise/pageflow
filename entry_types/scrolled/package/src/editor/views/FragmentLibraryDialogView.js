@@ -146,13 +146,16 @@ const CardView = Marionette.ItemView.extend({
   className: styles.card,
 
   template: () => `
-    <button class="${styles.cardButton}">
-      <span class="${styles.thumbnail}"></span>
-      <span class="${styles.cardTitle}"></span>
-    </button>
+    <span class="${styles.thumbnail}"></span>
+    <div class="${styles.titleRow}">
+      <button class="${styles.cardButton}">
+        <span class="${styles.cardTitle}"></span>
+      </button>
+      <div class="${styles.menu}"></div>
+    </div>
   `,
 
-  ui: cssModulesUtils.ui(styles, 'cardButton', 'thumbnail', 'cardTitle'),
+  ui: cssModulesUtils.ui(styles, 'cardButton', 'thumbnail', 'cardTitle', 'menu'),
 
   events: cssModulesUtils.events(styles, {
     'click cardButton': function() {
@@ -172,7 +175,7 @@ const CardView = Marionette.ItemView.extend({
   },
 
   updateSelected() {
-    this.ui.cardButton.toggleClass(styles.selectedCard,
+    this.$el.toggleClass(styles.selectedCard,
                                    this.options.selection.get('fragment')?.id === this.model.id);
   }
 });

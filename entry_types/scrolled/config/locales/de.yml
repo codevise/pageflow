@@ -1338,6 +1338,12 @@ de:
 
           Er kann aus dem Papierkorb wiederhergestellt werden.
         destroy: Abschnitt löschen
+      edit_fragment:
+        cancel: Abbrechen
+        failed: Das Fragment konnte nicht gespeichert werden.
+        header: Fragment bearbeiten
+        name: Name des Fragments
+        save: Speichern
       edit_section:
         hidden_info: Dieser Abschnitt ist außerhalb des Editors ausgeblendet.
         motif_area_info_text: Markiere den wichtigsten Teil des Hintergrunds, der beim Erreichen des Abschnitts sichtbar und nicht von anderen Elementen überdeckt sein soll.
@@ -1502,7 +1508,9 @@ de:
         insert: Einfügen
         unnamed: Unbenanntes Fragment
       fragment_list:
+        actions: Aktionen
         all: Alle
+        edit: Bearbeiten...
         libraries: Bibliotheken
         uncategorized: Ohne Kategorie
       inline_file_rights_menu_item:

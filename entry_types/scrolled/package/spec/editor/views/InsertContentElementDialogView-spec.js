@@ -52,6 +52,26 @@ describe('InsertContentElementDialogView', () => {
     expect(availableTypeNames(view)).toContain('Text block');
   });
 
+  it('closes after content element type has been clicked', () => {
+    const editor = factories.editorApi();
+    editor.contentElementTypes.register('textBlock', {supportedPositions: ['inline']});
+    const entry = factories.entry(ScrolledEntry, {}, {
+      entryTypeSeed: normalizeSeed({contentElements: [{id: 1}]})
+    });
+    entry.insertContentElement = jest.fn();
+    const view = new InsertContentElementDialogView({
+      entry,
+      editor,
+      insertOptions: {at: 'after', id: 1}
+    });
+    const close = jest.spyOn(view, 'close');
+
+    const {getByRole} = renderBackboneView(view);
+    fireEvent.click(getByRole('button', {name: /Text block/}));
+
+    expect(close).toHaveBeenCalled();
+  });
+
   it('renders list of content element type categories', () => {
     const editor = factories.editorApi();
     editor.contentElementTypes.register('textBlock', {
@@ -309,6 +329,16 @@ describe('InsertContentElementDialogView', () => {
       fireEvent.click(within(result.getByRole('tabpanel')).getByRole('button', {name: /Pull quote/}));
 
       expect(close).toHaveBeenCalled();
+    });
+
+    it('stays open when fragment menu button is clicked', () => {
+      const result = renderDialog({libraries: [elementsFragmentLibrary({canUpdate: true})]});
+      const close = jest.spyOn(result.view, 'close');
+
+      showLibraryTab(result);
+      fireEvent.click(result.view.el.querySelector('.drop_down_button > button'));
+
+      expect(close).not.toHaveBeenCalled();
     });
 
     it('renders fragments with appearance of section they are inserted into', () => {

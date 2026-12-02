@@ -5,6 +5,14 @@ const appearanceKeys = ['layout', 'appearance', 'invert'];
 export const Fragment = Backbone.Model.extend({
   idAttribute: 'key',
 
+  initialize(attributes, options = {}) {
+    this.library = options.library;
+  },
+
+  url() {
+    return `${this.library.url()}/fragments/${this.get('chapterPermaId')}`;
+  },
+
   firstSectionPermaId() {
     return this.get('sections')[0]?.permaId;
   },

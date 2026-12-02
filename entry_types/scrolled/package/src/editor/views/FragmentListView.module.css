@@ -44,3 +44,22 @@
   text-align: center;
   color: var(--ui-on-surface-color-light);
 }
+
+.menu {
+  position: relative;
+  z-index: 1;
+  margin-block: space(-2);
+  margin-inline-end: space(-2);
+  --ui-on-button-color: var(--ui-on-surface-color);
+}
+
+.menu button {
+  opacity: 0.3;
+  transition: opacity 0.1s ease;
+}
+
+.itemWithMenu:hover .menu button,
+.menu button:focus-visible,
+.menu button:global(.hover) {
+  opacity: 1;
+}

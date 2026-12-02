@@ -38,11 +38,15 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
 
   mixins: [dialogView],
 
-  events: {
-    'click li button': function() {
+  events: cssModulesUtils.events(styles, {
+    'click type': function() {
+      this.close();
+    },
+
+    'click fragmentButton': function() {
       this.close();
     }
-  },
+  }),
 
   onRender() {
     if (features.isEnabled('fragments')) {
@@ -201,15 +205,21 @@ const FragmentCardView = Marionette.ItemView.extend({
   className: styles.fragment,
 
   template: () => `
-    <button class="${styles.fragmentButton}">
-      <span class="${styles.fragmentThumbnail}"></span>
-      <span class="${styles.fragmentTitle}"></span>
-      <span class="${styles.fragmentTypes}"></span>
-    </button>
+    <span class="${styles.fragmentThumbnail}"></span>
+    <div class="${styles.fragmentTitleRow}">
+      <button class="${styles.fragmentButton}">
+        <span class="${styles.fragmentTitle}"></span>
+      </button>
+      <div class="${styles.fragmentMenu}"></div>
+    </div>
+    <span class="${styles.fragmentTypes}"></span>
   `,
 
-  ui: cssModulesUtils.ui(styles,
-                         'fragmentButton', 'fragmentThumbnail', 'fragmentTitle', 'fragmentTypes'),
+  ui: {
+    ...cssModulesUtils.ui(styles,
+                          'fragmentButton', 'fragmentThumbnail', 'fragmentTitle', 'fragmentTypes'),
+    menu: `.${styles.fragmentMenu}`
+  },
 
   events: cssModulesUtils.events(styles, {
     'click fragmentButton': function() {

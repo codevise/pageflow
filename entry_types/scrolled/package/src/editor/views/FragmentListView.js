@@ -1,10 +1,12 @@
 import I18n from 'i18n-js';
+import Backbone from 'backbone';
 import Marionette from 'backbone.marionette';
 
 import {getLocalStorage} from 'pageflow/editor';
-import {cssModulesUtils} from 'pageflow/ui';
+import {DropDownButtonView, cssModulesUtils} from 'pageflow/ui';
 
 import {groupedByCategory} from '../collections/FragmentsCollection';
+import {EditFragmentDialogView} from './EditFragmentDialogView';
 import styles from './FragmentListView.module.css';
 
 const selectedLibraryStorageKey = 'pageflow.scrolled.fragmentLibrary.selectedLibrary';
@@ -41,6 +43,11 @@ export const FragmentListView = Marionette.ItemView.extend({
     this.selectLibrary(libraries.some(library => String(library.id) === storedLibraryId) ?
                        storedLibraryId :
                        '');
+
+    this.options.libraries.each(library =>
+      this.listenTo(library.fragments, 'change:title change:category',
+                    () => this.selectLibrary(this.libraryId))
+    );
   },
 
   librariesWithFragments() {
@@ -56,6 +63,8 @@ export const FragmentListView = Marionette.ItemView.extend({
   },
 
   selectLibrary(libraryId) {
+    this.libraryId = libraryId;
+
     this.ui.pills.find('button').each(function() {
       this.setAttribute('aria-pressed', this.getAttribute('data-library-id') === libraryId);
     });
@@ -105,13 +114,50 @@ const GroupsView = Marionette.ItemView.extend({
 
       this.el.appendChild(list);
 
-      fragments.forEach(fragment =>
-        this.appendSubview(new this.options.itemViewConstructor({
+      fragments.forEach(fragment => {
+        const itemView = this.subview(new this.options.itemViewConstructor({
           ...this.options.itemViewOptions,
           model: fragment
-        }), {to: list})
-      );
+        }));
+
+        list.appendChild(itemView.el);
+
+        if (fragment.library.get('canUpdate')) {
+          this.appendMenu(itemView, fragment);
+        }
+      });
     });
+  },
+
+  appendMenu(itemView, fragment) {
+    const menuView = this.subview(new DropDownButtonView({
+      items: new Backbone.Collection([
+        new EditMenuItem({label: t('edit')}, {
+          fragment,
+          libraries: this.options.libraries
+        })
+      ]),
+      title: t('actions'),
+      alignMenu: 'right',
+      ellipsisIcon: true,
+      borderless: true,
+      openOnClick: true
+    }));
+
+    menuView.el.classList.add(styles.menu);
+    itemView.el.classList.add(styles.itemWithMenu);
+    itemView.ui.menu.append(menuView.el);
+  }
+});
+
+const EditMenuItem = Backbone.Model.extend({
+  initialize(attributes, {fragment, libraries}) {
+    this.fragment = fragment;
+    this.libraries = libraries;
+  },
+
+  selected() {
+    EditFragmentDialogView.show({fragment: this.fragment, libraries: this.libraries});
   }
 });
 
