@@ -88,6 +88,7 @@ export const DestroyContentElementsMenuItem = DestroyMenuItem.extend({
 
 export const ExtractContentElementsFragmentMenuItem = ExtractFragmentMenuItem.extend({
   translationKeyPrefix: 'pageflow_scrolled.editor.extract_content_elements_fragment_menu_item',
+  fragmentKind: 'contentElements',
 
   initialize(attributes, {entry, items}) {
     this.entry = entry;

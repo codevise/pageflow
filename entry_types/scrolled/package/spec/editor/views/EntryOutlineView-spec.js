@@ -1,9 +1,10 @@
 import {EntryOutlineView} from 'editor/views/EntryOutlineView';
 import {ExtractFragmentDialogView} from 'editor/views/ExtractFragmentDialogView';
+import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesCollection';
 
 import {useEditorGlobals} from 'support';
 import userEvent from '@testing-library/user-event';
-import {screen, within} from '@testing-library/dom';
+import {screen, waitFor, within} from '@testing-library/dom';
 import {
   useFakeFeatures, useFakeTranslations, renderBackboneView as render
 } from 'pageflow/testHelpers';
@@ -443,6 +444,12 @@ describe('EntryOutlineView', () => {
   describe('with fragments feature', () => {
     useFakeFeatures('editor', ['fragments']);
 
+    beforeEach(() => {
+      jest.spyOn(FragmentLibrariesCollection.prototype, 'fetch').mockResolvedValue();
+    });
+
+    afterEach(() => FragmentLibrariesCollection.prototype.fetch.mockRestore());
+
     it('lets sections be marked', async () => {
       const entry = createEntry({
         chapters: [{id: 1, permaId: 100, position: 0}],
@@ -613,7 +620,8 @@ describe('EntryOutlineView', () => {
       await user.click(second);
       await user.click(first);
       await user.click(screen.getByRole('button', {name: 'Add to shared fragments'}));
-      show.mock.calls[0][0].onSubmit('Intro');
+      await waitFor(() => expect(show).toHaveBeenCalled());
+      show.mock.calls[0][0].onSubmit({title: 'Intro'});
 
       expect(entry.extractSectionsToFragmentLibrary).toHaveBeenCalledWith(
         [entry.sections.get(11), entry.sections.get(10)],
@@ -630,6 +638,7 @@ describe('EntryOutlineView', () => {
       render(new EntryOutlineView({entry}));
       await user.click(screen.getAllByRole('button', {name: 'Mark section'})[0]);
       await user.click(screen.getByRole('button', {name: 'Add to shared fragments'}));
+      await waitFor(() => expect(show).toHaveBeenCalled());
 
       expect(screen.getAllByRole('button', {name: 'Mark section'})[0])
         .toHaveAttribute('aria-pressed', 'true');
@@ -645,7 +654,8 @@ describe('EntryOutlineView', () => {
       render(new EntryOutlineView({entry}));
       await user.click(screen.getAllByRole('button', {name: 'Mark section'})[0]);
       await user.click(screen.getByRole('button', {name: 'Add to shared fragments'}));
-      show.mock.calls[0][0].onSubmit('Intro');
+      await waitFor(() => expect(show).toHaveBeenCalled());
+      show.mock.calls[0][0].onSubmit({title: 'Intro'});
 
       expect(screen.queryByRole('button', {name: 'End selection'})).toBeNull();
       expect(screen.getAllByRole('button', {name: 'Mark section'})[0])

@@ -2,18 +2,44 @@ import Backbone from 'backbone';
 
 import {entryTypeEditorControllerUrls} from 'pageflow/editor';
 
-import {Fragment, fragmentsOfLibrary} from '../models/Fragment';
+import {FragmentLibrary} from '../models/FragmentLibrary';
+import {compareCategories} from './FragmentsCollection';
 
 export const FragmentLibrariesCollection = Backbone.Collection.extend({
   mixins: [entryTypeEditorControllerUrls.forCollection({resources: 'fragment_libraries'})],
 
-  sharedFragments({kind} = {}) {
-    const library = this.first();
-    const fragments = library ? fragmentsOfLibrary(library) : [];
+  model: FragmentLibrary,
 
-    return new Backbone.Collection(
-      kind ? fragments.filter(fragment => fragment.kind === kind) : fragments,
-      {model: Fragment}
-    );
+  load() {
+    const request = Promise.resolve(this.fetch()).then(() => {
+      this.loaded = true;
+      return this;
+    });
+
+    if (this.loaded) {
+      request.catch(() => {});
+      return Promise.resolve(this);
+    }
+
+    return request;
+  },
+
+  invalidate() {
+    this.loaded = false;
+  },
+
+  fragments({kind, libraryId} = {}) {
+    return this.models
+      .filter(library => libraryId === undefined || library.id === libraryId)
+      .flatMap(library => library.fragments.models)
+      .filter(fragment => !kind || fragment.get('kind') === kind);
+  },
+
+  categories({kind} = {}) {
+    return [
+      ...new Set(this.fragments({kind})
+        .map(fragment => fragment.get('category'))
+        .filter(Boolean))
+    ].sort(compareCategories);
   }
 });

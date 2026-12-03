@@ -9,12 +9,15 @@ module PageflowScrolled
       end
 
       def create
-        library = FragmentLibrary.shared_for_account(@entry.account)
+        library = FragmentLibrary.for_extraction(account: @entry.account,
+                                                 library_id: params[:library_id],
+                                                 new_library_title: params[:new_library_title])
 
         authorize!(:update, library)
-        library.extract_content_elements_from(entry: @entry,
-                                              content_elements: find_content_elements,
-                                              title: params[:title])
+        library.content_elements_fragments.extract_from(entry: @entry,
+                                                        content_elements: find_content_elements,
+                                                        title: params[:title],
+                                                        category: params[:category])
 
         head :created
       rescue ActiveRecord::RecordNotFound

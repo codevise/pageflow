@@ -10,6 +10,7 @@ import {
 } from 'pageflow/testHelpers';
 import {app} from 'pageflow/editor';
 import {fireEvent, within} from '@testing-library/dom';
+import {tick} from 'support/tick';
 import 'support/fakeResizeObserver';
 
 import $ from 'jquery';
@@ -23,7 +24,8 @@ describe('InsertContentElementDialogView', () => {
     'pageflow_scrolled.editor.content_elements.heading.name': 'Heading',
     'pageflow_scrolled.editor.insert_content_element.tabs.contentElementTypes': 'New element',
     'pageflow_scrolled.editor.insert_content_element.tabs.fragments': 'Fragments',
-    'pageflow_scrolled.editor.insert_content_element.fragments_heading': 'Shared fragments',
+    'pageflow_scrolled.editor.fragment_list.all': 'All',
+    'pageflow_scrolled.editor.fragment_list.libraries': 'Libraries',
     'pageflow_scrolled.editor.insert_content_element.fragments_blank_slate': 'No fragments yet.',
     'pageflow_scrolled.editor.insert_content_element.fragments_load_failed': 'Could not load.',
     'pageflow_scrolled.editor.insert_content_element.insert_fragment_failed': 'Could not insert.',
@@ -49,6 +51,26 @@ describe('InsertContentElementDialogView', () => {
     view.render();
 
     expect(availableTypeNames(view)).toContain('Text block');
+  });
+
+  it('closes after content element type has been clicked', () => {
+    const editor = factories.editorApi();
+    editor.contentElementTypes.register('textBlock', {supportedPositions: ['inline']});
+    const entry = factories.entry(ScrolledEntry, {}, {
+      entryTypeSeed: normalizeSeed({contentElements: [{id: 1}]})
+    });
+    entry.insertContentElement = jest.fn();
+    const view = new InsertContentElementDialogView({
+      entry,
+      editor,
+      insertOptions: {at: 'after', id: 1}
+    });
+    const close = jest.spyOn(view, 'close');
+
+    const {getByRole} = renderBackboneView(view);
+    fireEvent.click(getByRole('button', {name: /Text block/}));
+
+    expect(close).toHaveBeenCalled();
   });
 
   it('renders list of content element type categories', () => {
@@ -97,7 +119,7 @@ describe('InsertContentElementDialogView', () => {
     expect(availableTypeNames(view)).toContain('Video');
   });
 
-  it('does not render tabs without fragments feature', () => {
+  it('does not render tabs without fragments feature', async () => {
     const editor = factories.editorApi();
     editor.contentElementTypes.register('textBlock', {});
     const entry = factories.entry(ScrolledEntry, {}, {
@@ -128,14 +150,13 @@ describe('InsertContentElementDialogView', () => {
       entry: () => factories.entry(ScrolledEntry)
     });
 
-    function renderDialog({libraries = [], insertOptions = {at: 'after', id: 1}} = {}) {
+    function renderDialog({
+      libraries = [], insertOptions = {at: 'after', id: 1}, entry = createEntry()
+    } = {}) {
       const editor = factories.editorApi();
       editor.contentElementTypes.register('textBlock', {
         category: 'basic',
         supportedPositions: ['inline']
-      });
-      const entry = factories.entry(ScrolledEntry, {}, {
-        entryTypeSeed: normalizeSeed({sections: [{id: 5}], contentElements: [{id: 1, sectionId: 5}]})
       });
       entry.insertContentElementFragment = jest.fn(() => new Promise(() => {}));
       const view = new InsertContentElementDialogView({
@@ -152,14 +173,22 @@ describe('InsertContentElementDialogView', () => {
       return {view, entry, ...renderBackboneView(view)};
     }
 
-    function showLibraryTab({getByRole}) {
-      fireEvent.click(getByRole('tab', {name: 'Fragments'}));
-      testContext.server.respond();
+    function createEntry() {
+      return factories.entry(ScrolledEntry, {}, {
+        entryTypeSeed: normalizeSeed({sections: [{id: 5}], contentElements: [{id: 1, sectionId: 5}]})
+      });
     }
 
-    function library(chapters, sections, contentElements) {
+    async function showLibraryTab({getByRole}) {
+      fireEvent.click(getByRole('tab', {name: 'Fragments'}));
+      testContext.server.respond();
+      await tick();
+    }
+
+    function library(chapters, sections, contentElements, attributes = {}) {
       return {
         id: 3,
+        ...attributes,
         collections: {
           storylines: [{id: 1, permaId: 10, role: 'main'}],
           chapters,
@@ -192,7 +221,7 @@ describe('InsertContentElementDialogView', () => {
       expect(within(getByRole('tabpanel')).getByText('Basic')).toBeTruthy();
     });
 
-    it('renders card per content elements fragment in library tab', () => {
+    it('renders card per content elements fragment in library tab', async () => {
       const result = renderDialog({
         libraries: [library(
           [
@@ -211,7 +240,7 @@ describe('InsertContentElementDialogView', () => {
         )]
       });
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       const items = within(result.getByRole('tabpanel')).getAllByRole('listitem');
       expect(items).toHaveLength(1);
@@ -219,27 +248,64 @@ describe('InsertContentElementDialogView', () => {
       expect(items[0]).toHaveTextContent('Heading, Text block');
     });
 
-    it('renders heading above fragments', () => {
-      const result = renderDialog();
+    it('groups fragments by category', async () => {
+      const result = renderDialog({
+        libraries: [library(
+          [{
+            id: 1, permaId: 100,
+            configuration: {
+              title: 'Pull quote',
+              fragment: {kind: 'contentElements', category: 'Quotes'}
+            }
+          }],
+          [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}],
+          []
+        )]
+      });
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
-      expect(within(result.getByRole('tabpanel')).getByRole('heading', {name: 'Shared fragments'}))
+      expect(within(result.getByRole('tabpanel')).getByRole('heading', {name: 'Quotes'}))
         .toBeTruthy();
     });
 
-    function elementsFragmentLibrary() {
+    it('lets fragments be filtered by library', async () => {
+      const result = renderDialog({
+        libraries: [
+          elementsFragmentLibrary({id: 3, title: 'Shared'}),
+          library(
+            [{
+              id: 2, permaId: 200,
+              configuration: {title: 'Result box', fragment: {kind: 'contentElements'}}
+            }],
+            [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}],
+            [],
+            {id: 4, title: 'Election'}
+          )
+        ]
+      });
+
+      await showLibraryTab(result);
+      fireEvent.click(within(result.getByRole('tabpanel')).getByRole('button', {name: 'Election'}));
+
+      const items = within(result.getByRole('tabpanel')).getAllByRole('listitem');
+      expect(items).toHaveLength(1);
+      expect(items[0]).toHaveTextContent('Result box');
+    });
+
+    function elementsFragmentLibrary(attributes) {
       return library(
         [elementsFragment.chapter],
         [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}],
-        [{id: 20, permaId: 2000, sectionId: 10, typeName: 'heading', configuration: {}}]
+        [{id: 20, permaId: 2000, sectionId: 10, typeName: 'heading', configuration: {}}],
+        attributes
       );
     }
 
-    it('inserts clicked fragment with insert options', () => {
+    it('inserts clicked fragment with insert options', async () => {
       const result = renderDialog({libraries: [elementsFragmentLibrary()]});
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
       fireEvent.click(within(result.getByRole('tabpanel')).getByRole('button', {name: /Pull quote/}));
 
       expect(result.entry.insertContentElementFragment).toHaveBeenCalledWith(
@@ -254,7 +320,7 @@ describe('InsertContentElementDialogView', () => {
       const errors = [];
       app.on('error', error => errors.push(error.message));
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
       fireEvent.click(within(result.getByRole('tabpanel')).getByRole('button', {name: /Pull quote/}));
       await new Promise(resolve => setTimeout(resolve));
 
@@ -262,40 +328,50 @@ describe('InsertContentElementDialogView', () => {
       app.off('error');
     });
 
-    it('closes after fragment has been clicked', () => {
+    it('closes after fragment has been clicked', async () => {
       const result = renderDialog({libraries: [elementsFragmentLibrary()]});
       const close = jest.spyOn(result.view, 'close');
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
       fireEvent.click(within(result.getByRole('tabpanel')).getByRole('button', {name: /Pull quote/}));
 
       expect(close).toHaveBeenCalled();
     });
 
-    it('renders fragments with appearance of section they are inserted into', () => {
+    it('stays open when fragment menu button is clicked', async () => {
+      const result = renderDialog({libraries: [elementsFragmentLibrary({canUpdate: true})]});
+      const close = jest.spyOn(result.view, 'close');
+
+      await showLibraryTab(result);
+      fireEvent.click(result.view.el.querySelector('.drop_down_button > button'));
+
+      expect(close).not.toHaveBeenCalled();
+    });
+
+    it('renders fragments with appearance of section they are inserted into', async () => {
       const seed = jest.spyOn(Fragment.prototype, 'seed');
       const result = renderDialog({libraries: [elementsFragmentLibrary()]});
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       expect(seed).toHaveBeenCalledWith(expect.anything(),
                                         {section: result.entry.sections.get(5)});
       seed.mockRestore();
     });
 
-    it('disables fragments when inserting in backdrop', () => {
+    it('disables fragments when inserting in backdrop', async () => {
       const result = renderDialog({
         libraries: [elementsFragmentLibrary()],
         insertOptions: {at: 'backdropOfSection', id: 10}
       });
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       expect(within(result.getByRole('tabpanel')).getByRole('button', {name: /Pull quote/}))
         .toBeDisabled();
     });
 
-    it('falls back to placeholder title for unnamed fragment', () => {
+    it('falls back to placeholder title for unnamed fragment', async () => {
       const result = renderDialog({
         libraries: [library(
           [{id: 1, permaId: 100, configuration: {fragment: {kind: 'contentElements'}}}],
@@ -304,24 +380,24 @@ describe('InsertContentElementDialogView', () => {
         )]
       });
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       expect(within(result.getByRole('tabpanel')).getByText('Untitled fragment')).toBeTruthy();
     });
 
-    it('renders blank slate without fragments', () => {
+    it('renders blank slate without fragments', async () => {
       const result = renderDialog();
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       expect(within(result.getByRole('tabpanel')).getByText('No fragments yet.')).toBeTruthy();
     });
 
-    it('reports failure to load libraries and retries when tab is shown again', () => {
+    it('reports failure to load libraries and retries when tab is shown again', async () => {
       const result = renderDialog();
       testContext.server.respondWith('GET', /fragment_libraries/, [500, {}, '']);
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       expect(within(result.getByRole('tabpanel')).getByRole('alert'))
         .toHaveTextContent('Could not load.');
@@ -330,20 +406,36 @@ describe('InsertContentElementDialogView', () => {
         'GET', /fragment_libraries/, [200, {'Content-Type': 'application/json'}, '[]']
       );
       fireEvent.click(result.getByRole('tab', {name: 'New element'}));
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       expect(testContext.requests).toHaveLength(2);
       expect(within(result.getByRole('tabpanel')).getByText('No fragments yet.')).toBeTruthy();
     });
 
-    it('loads libraries only once when switching tabs', () => {
+    it('loads libraries only once when switching tabs', async () => {
       const result = renderDialog();
 
-      showLibraryTab(result);
+      await showLibraryTab(result);
       fireEvent.click(result.getByRole('tab', {name: 'New element'}));
-      showLibraryTab(result);
+      await showLibraryTab(result);
 
       expect(testContext.requests).toHaveLength(1);
+    });
+
+    it('shows fragments loaded by earlier dialog before they have been fetched again', async () => {
+      const entry = createEntry();
+      const libraries = [elementsFragmentLibrary()];
+      const first = renderDialog({entry, libraries});
+      await showLibraryTab(first);
+      first.view.close();
+
+      const second = renderDialog({entry, libraries});
+      fireEvent.click(second.getByRole('tab', {name: 'Fragments'}));
+      await tick();
+
+      expect(testContext.requests).toHaveLength(2);
+      expect(within(second.getByRole('tabpanel')).getByRole('button', {name: /Pull quote/}))
+        .toBeTruthy();
     });
   });
 

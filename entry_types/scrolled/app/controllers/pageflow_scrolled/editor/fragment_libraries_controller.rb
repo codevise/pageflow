@@ -12,7 +12,10 @@ module PageflowScrolled
       end
 
       def index
-        @libraries = authorized_scope(:read, FragmentLibrary.where(account: @entry.account))
+        @libraries = authorized_scope(:read, FragmentLibrary.where(account: @entry.account)).to_a
+        default_library = FragmentLibrary.shared_for_account(@entry.account)
+
+        @libraries << default_library unless default_library.persisted?
       end
     end
   end

@@ -8,21 +8,24 @@ import {ScrolledEntry} from 'editor/models/ScrolledEntry';
 import {cssModulesUtils} from 'pageflow/ui';
 import {renderBackboneView, setupGlobals, useFakeTranslations} from 'pageflow/testHelpers';
 import {factories, normalizeSeed, useFakeXhr} from 'support';
+import {tick} from 'support/tick';
 import 'support/fakeResizeObserver';
+import {within} from '@testing-library/dom';
 
 describe('FragmentLibraryDialogView', () => {
   let view, testContext;
 
   beforeEach(() => {
     testContext = {};
+    window.localStorage.clear();
     renderFragmentPreviewSeedTemplate();
   });
 
   useFakeXhr(() => testContext);
 
   useFakeTranslations({
-    'pageflow_scrolled.editor.fragment_library.shared': 'Shared fragments',
-    'pageflow_scrolled.editor.fragment_library.shared_hint': 'For all members',
+    'pageflow_scrolled.editor.fragment_list.all': 'All',
+    'pageflow_scrolled.editor.fragment_list.libraries': 'Libraries',
     'pageflow_scrolled.editor.fragment_library.blank_slate': 'No fragments yet.',
     'pageflow_scrolled.editor.fragment_library.unnamed': 'Untitled fragment',
     'pageflow_scrolled.editor.fragment_library.insert': 'Insert fragment'
@@ -47,7 +50,7 @@ describe('FragmentLibraryDialogView', () => {
     };
   }
 
-  function showDialog(libraries, {chapter, renderedBefore = false} = {}) {
+  async function showDialog(libraries, {chapter, renderedBefore = false} = {}) {
     const entry = factories.entry(ScrolledEntry, {}, {entryTypeSeed: normalizeSeed()});
     view = new FragmentLibraryDialogView({entry, chapter});
 
@@ -62,6 +65,7 @@ describe('FragmentLibraryDialogView', () => {
                                     JSON.stringify(libraries)]
     );
     testContext.server.respond();
+    await tick();
 
     return view;
   }
@@ -70,33 +74,73 @@ describe('FragmentLibraryDialogView', () => {
     return [...view.el.querySelectorAll(`.${styles.cardTitle}`)].map(el => el.textContent);
   }
 
-  it('renders shared fragments rail item', () => {
-    showDialog([
-      library({id: 3, title: 'Shared'},
-              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
-              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}])
-    ]);
+  it('renders blank slate without libraries', async () => {
+    await showDialog([]);
 
-    expect(view.el.querySelector(`.${styles.rail}`).textContent)
-      .toMatch(/Shared fragments\s*For all members/);
-  });
-
-  it('renders shared fragments rail item without libraries', () => {
-    showDialog([]);
-
-    expect(view.el.querySelector(`.${styles.rail}`).textContent)
-      .toContain('Shared fragments');
-  });
-
-  it('renders blank slate without libraries', () => {
-    showDialog([]);
-
-    expect(view.el.querySelector(`.${styles.cards}`).textContent)
+    expect(view.el.querySelector(`.${styles.list}`).textContent)
       .toContain('No fragments yet.');
   });
 
-  it('only renders fragments of first library', () => {
-    showDialog([
+  it('groups fragments by category', async () => {
+    await showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro',
+                                                     fragment: {category: 'Intros'}}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}])
+    ]);
+
+    expect(within(view.el).getByRole('heading', {name: 'Intros'})).toBeTruthy();
+  });
+
+  it('lets fragments be filtered by library', async () => {
+    await showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}]),
+      library({id: 4, title: 'Election'},
+              [{id: 2, permaId: 200, configuration: {title: 'Results'}}],
+              [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
+    ]);
+
+    within(view.el).getByRole('button', {name: 'Election'}).click();
+
+    expect(cardTitles()).toEqual(['Results']);
+  });
+
+  it('keeps selected fragment marked when switching libraries', async () => {
+    await showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}]),
+      library({id: 4, title: 'Election'},
+              [{id: 2, permaId: 200, configuration: {title: 'Results'}}],
+              [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
+    ]);
+
+    within(view.el).getByRole('button', {name: 'Shared'}).click();
+
+    expect(view.el.querySelector(`.${styles.selectedCard} .${styles.cardTitle}`).textContent)
+      .toEqual('Intro');
+  });
+
+  it('selects first displayed fragment when selected fragment is filtered out', async () => {
+    await showDialog([
+      library({id: 3, title: 'Shared'},
+              [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
+              [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}]),
+      library({id: 4, title: 'Election'},
+              [{id: 2, permaId: 200, configuration: {title: 'Results'}}],
+              [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
+    ]);
+
+    within(view.el).getByRole('button', {name: 'Election'}).click();
+
+    expect(view.el.querySelector(`.${styles.selectedCard} .${styles.cardTitle}`).textContent)
+      .toEqual('Results');
+  });
+
+  it('renders fragments of all libraries', async () => {
+    await showDialog([
       library({id: 3, title: 'Shared'},
               [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
               [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}]),
@@ -105,11 +149,11 @@ describe('FragmentLibraryDialogView', () => {
               [{id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
     ]);
 
-    expect(cardTitles()).toEqual(['Intro']);
+    expect(cardTitles()).toEqual(['Intro', 'Outro']);
   });
 
-  it('renders card per fragment', () => {
-    showDialog([
+  it('renders card per fragment', async () => {
+    await showDialog([
       library({id: 3, title: 'Templates'},
               [{id: 1, permaId: 100, configuration: {title: 'Title with video'}}],
               [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}])
@@ -118,8 +162,8 @@ describe('FragmentLibraryDialogView', () => {
     expect(cardTitles()).toEqual(['Title with video']);
   });
 
-  it('does not render content elements fragments', () => {
-    showDialog([
+  it('does not render content elements fragments', async () => {
+    await showDialog([
       library({id: 3, title: 'Templates'},
               [
                 {id: 1, permaId: 100, configuration: {title: 'Intro'}},
@@ -137,8 +181,8 @@ describe('FragmentLibraryDialogView', () => {
     expect(cardTitles()).toEqual(['Intro']);
   });
 
-  it('falls back to placeholder title for unnamed fragment', () => {
-    showDialog([
+  it('falls back to placeholder title for unnamed fragment', async () => {
+    await showDialog([
       library({id: 3, title: 'Templates'},
               [{id: 1, permaId: 100, configuration: {}}],
               [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}])
@@ -147,8 +191,8 @@ describe('FragmentLibraryDialogView', () => {
     expect(cardTitles()).toContain('Untitled fragment');
   });
 
-  it('renders cards once even if view is rendered repeatedly before being shown', () => {
-    showDialog([
+  it('renders cards once even if view is rendered repeatedly before being shown', async () => {
+    await showDialog([
       library({id: 3, title: 'Templates'},
               [{id: 1, permaId: 100, configuration: {title: 'Intro'}}],
               [{id: 10, permaId: 1000, chapterId: 1, configuration: {}}])
@@ -157,8 +201,8 @@ describe('FragmentLibraryDialogView', () => {
     expect(cardTitles()).toEqual(['Intro']);
   });
 
-  it('marks clicked card as selected', () => {
-    showDialog([
+  it('marks clicked card as selected', async () => {
+    await showDialog([
       library({id: 3, title: 'Templates'},
               [{id: 1, permaId: 100, configuration: {title: 'Intro'}},
                {id: 2, permaId: 200, configuration: {title: 'Outro'}}],
@@ -166,11 +210,11 @@ describe('FragmentLibraryDialogView', () => {
                {id: 11, permaId: 1100, chapterId: 2, configuration: {}}])
     ]);
 
-    const cardButtons = view.el.querySelectorAll(`.${styles.cardButton}`);
+    const cardButtons = view.el.querySelectorAll(cssModulesUtils.selector(styles, 'cardButton'));
     cardButtons[1].click();
 
-    expect(cardButtons[1].classList).toContain(styles.selectedCard);
-    expect(cardButtons[0].classList).not.toContain(styles.selectedCard);
+    expect(cardButtons[1].closest('li').classList).toContain(styles.selectedCard);
+    expect(cardButtons[0].closest('li').classList).not.toContain(styles.selectedCard);
   });
 });
 
@@ -212,7 +256,7 @@ describe('FragmentLibraryDialogView preview pane', () => {
     }];
   }
 
-  function showDialog({chapter, fragmentLibraries = libraries()} = {}) {
+  async function showDialog({chapter, fragmentLibraries = libraries()} = {}) {
     const entry = factories.entry(ScrolledEntry, {}, {entryTypeSeed: normalizeSeed()});
     view = new FragmentLibraryDialogView({entry, chapter});
 
@@ -223,6 +267,7 @@ describe('FragmentLibraryDialogView preview pane', () => {
                                     JSON.stringify(fragmentLibraries)]
     );
     testContext.server.respond();
+    await tick();
 
     return view;
   }
@@ -244,30 +289,26 @@ describe('FragmentLibraryDialogView preview pane', () => {
     expect(testContext.requests).toHaveLength(0);
   });
 
-  it('renders preview inside its own positioned root', () => {
-    showDialog();
+  it('renders preview inside its own positioned root', async () => {
+    await showDialog();
 
     const iframe = view.el.querySelector(`.${previewStyles.iframe}`);
 
     expect(iframe.closest(`.${previewStyles.root}`)).toBeTruthy();
   });
 
-  it('places preview pane above cards beside rail', () => {
-    showDialog();
+  it('places preview pane above fragment list', async () => {
+    await showDialog();
 
-    const body = view.el.querySelector(`.${styles.body}`);
     const content = view.el.querySelector(`.${styles.content}`);
 
-    expect([...body.children].map(child => child.className)).toEqual([
-      styles.rail, styles.content
-    ]);
     expect([...content.children].map(child => child.className)).toEqual([
-      styles.pane, styles.cards
+      styles.pane, styles.list
     ]);
   });
 
-  it('places insert button in dialog footer beside cancel button', () => {
-    showDialog();
+  it('places insert button in dialog footer beside cancel button', async () => {
+    await showDialog();
 
     const footer = view.el.querySelector(`.${dialogViewStyles.footer}`);
 
@@ -276,10 +317,10 @@ describe('FragmentLibraryDialogView preview pane', () => {
       .toBeTruthy();
   });
 
-  it('previews fragment with collections of the edited entry beneath', () => {
+  it('previews fragment with collections of the edited entry beneath', async () => {
     const showCollections = jest.spyOn(FragmentPreviewView.prototype, 'showCollections');
 
-    showDialog();
+    await showDialog();
 
     expect(showCollections).toHaveBeenCalledWith(expect.objectContaining({
       entries: expect.any(Array),
@@ -289,8 +330,8 @@ describe('FragmentLibraryDialogView preview pane', () => {
     showCollections.mockRestore();
   });
 
-  it('renders desktop preview before phone preview', () => {
-    showDialog();
+  it('renders desktop preview before phone preview', async () => {
+    await showDialog();
 
     const iframes = view.el.querySelectorAll(`.${previewStyles.iframe}`);
 
@@ -298,43 +339,64 @@ describe('FragmentLibraryDialogView preview pane', () => {
       .toEqual([['1280px', '800px'], ['375px', '667px']]);
   });
 
-  it('shows selected fragment in both previews', () => {
+  it('shows selected fragment in both previews', async () => {
     const showCollections = jest.spyOn(FragmentPreviewView.prototype, 'showCollections');
 
-    showDialog();
+    await showDialog();
 
     expect(new Set(showCollections.mock.instances).size).toEqual(2);
 
     showCollections.mockRestore();
   });
 
-  it('opens on first fragment', () => {
-    showDialog();
+  it('opens on first fragment', async () => {
+    await showDialog();
 
     expect(selectedCardTitle()).toEqual('Intro');
   });
 
-  it('opens on last used fragment', () => {
-    window.localStorage.setItem('pageflow.scrolled.fragmentLibrary.lastUsed', '3-200');
-    showDialog();
+  it('opens on first fragment in display order', async () => {
+    const fragmentLibraries = libraries();
+    fragmentLibraries[0].collections.chapters[1].configuration.fragment = {category: 'Outros'};
+    await showDialog({fragmentLibraries});
 
     expect(selectedCardTitle()).toEqual('Outro');
   });
 
-  it('previews clicked fragment', () => {
-    const showCollections = jest.spyOn(FragmentPreviewView.prototype, 'showCollections');
-    showDialog();
+  it('opens on last used fragment', async () => {
+    window.localStorage.setItem('pageflow.scrolled.fragmentLibrary.lastUsed', '3-200');
+    await showDialog();
 
-    view.el.querySelectorAll(`.${styles.cardButton}`)[1].click();
+    expect(selectedCardTitle()).toEqual('Outro');
+  });
+
+  it('previews clicked fragment', async () => {
+    const showCollections = jest.spyOn(FragmentPreviewView.prototype, 'showCollections');
+    await showDialog();
+
+    view.el.querySelectorAll(cssModulesUtils.selector(styles, 'cardButton'))[1].click();
 
     expect(showCollections).toHaveBeenLastCalledWith(expect.objectContaining({
       sections: [expect.objectContaining({permaId: 1100})]
     }));
   });
 
-  it('inserts selected fragment into chapter', () => {
+  it('updates preview when selected fragment changes', async () => {
+    const showCollections = jest.spyOn(FragmentPreviewView.prototype, 'showCollections');
+    await showDialog();
+    const changedLibraries = libraries();
+    changedLibraries[0].collections.sections[0].configuration = {transition: 'fade'};
+
+    view.libraries.set(changedLibraries);
+
+    expect(showCollections).toHaveBeenLastCalledWith(expect.objectContaining({
+      sections: [expect.objectContaining({configuration: {transition: 'fade'}})]
+    }));
+  });
+
+  it('inserts selected fragment into chapter', async () => {
     const chapter = {addSection: jest.fn(), insertFragment: jest.fn()};
-    showDialog({chapter});
+    await showDialog({chapter});
 
     clickInsert();
 
@@ -343,8 +405,8 @@ describe('FragmentLibraryDialogView preview pane', () => {
     );
   });
 
-  it('remembers inserted fragment', () => {
-    showDialog({chapter: {addSection: jest.fn(), insertFragment: jest.fn()}});
+  it('remembers inserted fragment', async () => {
+    await showDialog({chapter: {addSection: jest.fn(), insertFragment: jest.fn()}});
 
     clickInsert();
 
@@ -352,8 +414,8 @@ describe('FragmentLibraryDialogView preview pane', () => {
       .toEqual('3-100');
   });
 
-  it('disables insert button without fragments', () => {
-    showDialog({fragmentLibraries: []});
+  it('disables insert button without fragments', async () => {
+    await showDialog({fragmentLibraries: []});
 
     expect(view.el.querySelector(cssModulesUtils.selector(styles, 'insert')).disabled)
       .toBe(true);

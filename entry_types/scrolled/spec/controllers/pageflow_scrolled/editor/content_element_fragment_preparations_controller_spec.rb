@@ -87,6 +87,20 @@ module PageflowScrolled
           .not_to(change { ContentElement.count })
       end
 
+      it 'responds with not found for sections fragment' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        fragment = create_fragment(account:)
+        fragment.update!(configuration: {})
+
+        sign_in_and_lock(entry, user)
+        post_preparation(entry:, fragment:)
+
+        expect(response.status).to eq(404)
+      end
+
       it 'responds with not found for library the user may not use files of' do
         user = create(:user)
         account = create(:account, with_previewer: user)

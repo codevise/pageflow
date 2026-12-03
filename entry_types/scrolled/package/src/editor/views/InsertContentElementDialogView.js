@@ -6,8 +6,8 @@ import {app, CollectionView} from 'pageflow/editor';
 import {features} from 'pageflow/frontend';
 import {TabsView, cssModulesUtils} from 'pageflow/ui';
 
-import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
 
+import {FragmentListView} from './FragmentListView';
 import {FragmentThumbnailView} from './FragmentThumbnailView';
 import {dialogView} from './mixins/dialogView';
 import dialogViewStyles from './mixins/dialogView.module.css';
@@ -37,11 +37,15 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
 
   mixins: [dialogView],
 
-  events: {
-    'click li button': function() {
+  events: cssModulesUtils.events(styles, {
+    'click type': function() {
+      this.close();
+    },
+
+    'click fragmentButton': function() {
       this.close();
     }
-  },
+  }),
 
   onRender() {
     if (features.isEnabled('fragments')) {
@@ -64,7 +68,7 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
       entry: this.options.entry,
       section: this.targetSection(),
       insertOptions: this.options.insertOptions,
-      fragments: this.fragments()
+      libraries: this.libraries()
     }));
 
     this.appendSubview(tabsView, {to: this.ui.body});
@@ -93,19 +97,15 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
            entry.contentElements.get(id)?.section;
   },
 
-  fragments() {
-    if (!this.fragmentsPromise) {
-      const libraries = new FragmentLibrariesCollection();
-
-      this.fragmentsPromise = libraries.fetch().then(
-        () => libraries.sharedFragments({kind: 'contentElements'})
-      );
-      this.fragmentsPromise.fail(() => {
-        this.fragmentsPromise = null;
+  libraries() {
+    if (!this.librariesPromise) {
+      this.librariesPromise = this.options.entry.fragmentLibraries.load();
+      this.librariesPromise.catch(() => {
+        this.librariesPromise = null;
       });
     }
 
-    return this.fragmentsPromise;
+    return this.librariesPromise;
   }
 });
 
@@ -167,44 +167,34 @@ const ItemView = Marionette.ItemView.extend({
 const FragmentsView = Marionette.ItemView.extend({
   className: styles.fragmentsPane,
 
-  template: () => `
-    <h2 class="${styles.categoryName}">${t('fragments_heading')}</h2>
-    <ul class="${styles.fragments}"></ul>
-  `,
-
-  ui: cssModulesUtils.ui(styles, 'fragments'),
+  template: () => '',
 
   onRender() {
-    this.options.fragments.then(fragments => {
+    this.options.libraries.then(libraries => {
       if (this.isClosed) {
         return;
       }
 
-      this.subview(new CollectionView({
-        el: this.ui.fragments,
-        collection: fragments,
+      this.appendSubview(new FragmentListView({
+        libraries,
+        kind: 'contentElements',
+        listClassName: styles.fragments,
+        blankSlateText: t('fragments_blank_slate'),
         itemViewConstructor: FragmentCardView,
         itemViewOptions: {
           entry: this.options.entry,
           section: this.options.section,
           insertOptions: this.options.insertOptions
-        },
-        blankSlateViewConstructor: FragmentsBlankSlateView
+        }
       }));
     }, () => {
       if (!this.isClosed) {
-        this.ui.fragments.append(
-          `<li class="${styles.fragmentsBlankSlate}" role="alert">${t('fragments_load_failed')}</li>`
+        this.$el.append(
+          `<p class="${styles.fragmentsBlankSlate}" role="alert">${t('fragments_load_failed')}</p>`
         );
       }
     });
   }
-});
-
-const FragmentsBlankSlateView = Marionette.ItemView.extend({
-  tagName: 'li',
-  className: styles.fragmentsBlankSlate,
-  template: () => t('fragments_blank_slate')
 });
 
 const FragmentCardView = Marionette.ItemView.extend({
@@ -212,15 +202,21 @@ const FragmentCardView = Marionette.ItemView.extend({
   className: styles.fragment,
 
   template: () => `
-    <button class="${styles.fragmentButton}">
-      <span class="${styles.fragmentThumbnail}"></span>
-      <span class="${styles.fragmentTitle}"></span>
-      <span class="${styles.fragmentTypes}"></span>
-    </button>
+    <span class="${styles.fragmentThumbnail}"></span>
+    <div class="${styles.fragmentTitleRow}">
+      <button class="${styles.fragmentButton}">
+        <span class="${styles.fragmentTitle}"></span>
+      </button>
+      <div class="${styles.fragmentMenu}"></div>
+    </div>
+    <span class="${styles.fragmentTypes}"></span>
   `,
 
-  ui: cssModulesUtils.ui(styles,
-                         'fragmentButton', 'fragmentThumbnail', 'fragmentTitle', 'fragmentTypes'),
+  ui: {
+    ...cssModulesUtils.ui(styles,
+                          'fragmentButton', 'fragmentThumbnail', 'fragmentTitle', 'fragmentTypes'),
+    menu: `.${styles.fragmentMenu}`
+  },
 
   events: cssModulesUtils.events(styles, {
     'click fragmentButton': function() {

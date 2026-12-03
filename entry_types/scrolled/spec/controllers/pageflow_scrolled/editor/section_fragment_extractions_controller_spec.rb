@@ -32,6 +32,78 @@ module PageflowScrolled
         expect(fragment.sections.map(&:configuration)).to match([include('layout' => 'left')])
       end
 
+      it 'stores category of fragment' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        section = create(:section, revision: entry.draft)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, sections: [section], category: 'Intros')
+
+        fragment = Chapter.all_for_revision(find_library(account).draft).first
+        expect(fragment.configuration).to eq('fragment' => {'category' => 'Intros'})
+      end
+
+      it 'adds fragment to library with given id' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        section = create(:section, revision: entry.draft)
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, sections: [section], library_id: library.id)
+
+        expect(response.status).to eq(201)
+        expect(Chapter.all_for_revision(library.draft).count).to eq(1)
+      end
+
+      it 'creates new library with given title' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        section = create(:section, revision: entry.draft)
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, sections: [section], new_library_title: 'Election')
+
+        library = Pageflow::Entry.find_by(account:, title: 'Election')
+        expect(response.status).to eq(201)
+        expect(library.fragment_library).to eq('shared')
+        expect(Chapter.all_for_revision(library.draft).count).to eq(1)
+      end
+
+      it 'does not let user without account editor role create new library' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        section = create(:section, revision: entry.draft)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, sections: [section], new_library_title: 'Election')
+
+        expect(response.status).to eq(403)
+        expect(find_library(account)).to be_nil
+      end
+
+      it 'responds with not found for library of other account' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        section = create(:section, revision: entry.draft)
+        library = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, sections: [section], library_id: library.id)
+
+        expect(response.status).to eq(404)
+        expect(Chapter.all_for_revision(library.draft)).to be_empty
+      end
+
       it 'copies sections in document order' do
         user = create(:user)
         account = create(:account, with_editor: user)
@@ -144,14 +216,14 @@ module PageflowScrolled
       Pageflow::Entry.find_by(account:, fragment_library: 'shared')
     end
 
-    def post_extraction(entry:, sections:, title: nil)
+    def post_extraction(entry:, sections:, **params)
       post(:create,
            params: {
              entry_type: 'scrolled',
              entry_id: entry,
              section_ids: sections.map(&:id),
-             title:
-           }.compact, format: 'json')
+             **params
+           }, format: 'json')
     end
 
     def sign_in_and_lock(entry, user)

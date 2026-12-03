@@ -8,7 +8,6 @@ import {features} from 'pageflow/frontend';
 import {StorylinesTabsView} from './StorylinesTabsView';
 import {StorylineItemView} from './StorylineItemView';
 import {TrashButtonView} from './TrashButtonView';
-import {ExtractFragmentDialogView} from './ExtractFragmentDialogView';
 import {ExtractSectionsFragmentMenuItem} from '../models/sectionMenuItems';
 
 import styles from './EntryOutlineView.module.css';
@@ -56,12 +55,8 @@ export const EntryOutlineView = Marionette.Layout.extend({
         sections: this.markedSections.models.slice()
       });
 
-      ExtractFragmentDialogView.show({
-        onSubmit: title => {
-          this.markedSections.stop();
-          menuItem.extract(title);
-        }
-      });
+      this.listenToOnce(menuItem, 'extract', () => this.markedSections.stop());
+      menuItem.selected();
     }
   }),
 

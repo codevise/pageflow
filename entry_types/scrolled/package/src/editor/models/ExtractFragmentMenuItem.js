@@ -10,23 +10,35 @@ export const ExtractFragmentMenuItem = Backbone.Model.extend({
   },
 
   selected() {
-    ExtractFragmentDialogView.show({
-      onSubmit: title => this.extract(title)
-    });
+    return this.entry.fragmentLibraries.load().then(
+      libraries => ExtractFragmentDialogView.show({
+        libraries,
+        kind: this.fragmentKind,
+        onSubmit: options => this.extract(options)
+      }),
+      () => app.trigger('error', {
+        message: I18n.t('pageflow_scrolled.editor.extract_fragment.load_failed')
+      })
+    );
   },
 
-  extract(title) {
+  extract(options) {
+    this.trigger('extract');
     this.update('extracting', {disabled: true});
 
-    return this.extractToFragmentLibrary({title}).then(
+    return this.extractToFragmentLibrary(options).then(
       () => this.update('extracted', {disabled: true}),
       ({status}) => {
         this.update('label', {disabled: false});
-        app.trigger('error', {
-          message: I18n.t(`${this.translationKeyPrefix}.${status === 403 ? 'forbidden' : 'failed'}`)
-        });
+        this.reportError(status);
       }
     );
+  },
+
+  reportError(status) {
+    app.trigger('error', {
+      message: I18n.t(`${this.translationKeyPrefix}.${status === 403 ? 'forbidden' : 'failed'}`)
+    });
   },
 
   update(labelKey, {disabled}) {

@@ -1,6 +1,9 @@
 import {Fragment} from 'editor/models/Fragment';
+import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesCollection';
+import {ScrolledEntry} from 'editor/models/ScrolledEntry';
 
-import {normalizeSeed, useEditorGlobals} from 'support';
+import {setupGlobals} from 'pageflow/testHelpers';
+import {factories, normalizeSeed, useEditorGlobals, useFakeXhr} from 'support';
 
 describe('Fragment', () => {
   describe('#seed with section', () => {
@@ -56,6 +59,62 @@ describe('Fragment', () => {
       const seed = fragment.seed(entrySeed());
 
       expect(seed.collections.sections).toEqual(fragment.get('collections').sections);
+    });
+  });
+
+  describe('#save', () => {
+    let testContext;
+
+    beforeEach(() => {
+      testContext = {};
+    });
+
+    setupGlobals({
+      entry: () => factories.entry(ScrolledEntry, {id: 1})
+    });
+
+    useFakeXhr(() => testContext);
+
+    function createLibraries() {
+      return new FragmentLibrariesCollection([{
+        id: 3,
+        collections: {
+          chapters: [
+            {id: 1, permaId: 100, configuration: {title: 'Intro', fragment: {category: 'Intros'}}},
+            {id: 2, permaId: 200, configuration: {title: 'Outro'}}
+          ],
+          sections: [],
+          contentElements: []
+        }
+      }]);
+    }
+
+    function respond(status) {
+      testContext.server.respondWith('PATCH', /fragments/, [status, {}, '']);
+      testContext.server.respond();
+    }
+
+    it('patches title and category of fragment in library', () => {
+      const libraries = createLibraries();
+
+      libraries.fragments()[0].save({title: 'Opener', category: 'Openers'}, {patch: true});
+
+      const request = testContext.requests[0];
+      expect(request.method).toBe('PATCH');
+      expect(request.url).toBe('/editor/entries/1/scrolled/fragment_libraries/3/fragments/100');
+      expect(JSON.parse(request.requestBody)).toEqual({title: 'Opener', category: 'Openers'});
+    });
+
+    it('updates fragments and categories of library', () => {
+      const libraries = createLibraries();
+
+      libraries.fragments()[0].save({title: 'Opener', category: 'Openers'},
+                                         {patch: true, wait: true});
+      respond(204);
+
+      expect(libraries.fragments().map(fragment => fragment.get('title')))
+        .toEqual(['Opener', 'Outro']);
+      expect(libraries.categories()).toEqual(['Openers']);
     });
   });
 });

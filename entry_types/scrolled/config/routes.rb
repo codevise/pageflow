@@ -1,6 +1,9 @@
 PageflowScrolled::Engine.routes.draw do
   scope module: 'editor' do
-    resources :fragment_libraries, only: [:index]
+    resources :fragment_libraries, only: [:index] do
+      resources :fragments, only: [:update]
+    end
+
     resources :content_element_fragment_extractions, only: [:create]
     resources :content_element_fragment_preparations, only: [:create]
     resources :section_fragment_extractions, only: [:create]

@@ -12,6 +12,7 @@ import {
 } from 'editor/models/sectionMenuItems';
 import {SelectMoveDestinationDialogView} from 'editor/views/SelectMoveDestinationDialogView';
 import {ExtractFragmentDialogView} from 'editor/views/ExtractFragmentDialogView';
+import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesCollection';
 
 import {app} from 'pageflow/editor';
 import {useFakeFeatures, useFakeTranslations} from 'pageflow/testHelpers';
@@ -44,6 +45,8 @@ describe('SectionMenuItems', () => {
       'Added to shared fragments',
     'pageflow_scrolled.editor.extract_sections_fragment_menu_item.failed':
       'Could not add sections.',
+    'pageflow_scrolled.editor.extract_fragment.load_failed':
+      'Could not load libraries.',
     'pageflow_scrolled.editor.extract_sections_fragment_menu_item.forbidden':
       'Not allowed.'
   });
@@ -376,6 +379,7 @@ describe('SectionMenuItems', () => {
   describe('ExtractSectionsFragmentMenuItem', () => {
     beforeEach(() => {
       jest.spyOn(ExtractFragmentDialogView, 'show').mockImplementation(() => {});
+      jest.spyOn(FragmentLibrariesCollection.prototype, 'fetch').mockResolvedValue();
     });
 
     afterEach(() => jest.restoreAllMocks());
@@ -393,7 +397,7 @@ describe('SectionMenuItems', () => {
     }
 
     function submitName(name) {
-      return ExtractFragmentDialogView.show.mock.calls[0][0].onSubmit(name);
+      return ExtractFragmentDialogView.show.mock.calls[0][0].onSubmit({title: name});
     }
 
     it('has Add to shared fragments label', () => {
@@ -402,20 +406,20 @@ describe('SectionMenuItems', () => {
       expect(menuItem.get('label')).toBe('Add to shared fragments');
     });
 
-    it('extracts sections with submitted name', () => {
+    it('extracts sections with submitted name', async () => {
       const {entry, sections, menuItem} = createMenuItem(pendingExtraction());
 
-      menuItem.selected();
+      await menuItem.selected();
       submitName('Intro');
 
       expect(entry.extractSectionsToFragmentLibrary)
         .toHaveBeenCalledWith(sections, {title: 'Intro'});
     });
 
-    it('is disabled while extraction is pending', () => {
+    it('is disabled while extraction is pending', async () => {
       const {menuItem} = createMenuItem(pendingExtraction());
 
-      menuItem.selected();
+      await menuItem.selected();
       submitName('Intro');
 
       expect(menuItem.get('label')).toBe('Adding to shared fragments...');
@@ -425,7 +429,7 @@ describe('SectionMenuItems', () => {
     it('stays disabled once sections have been added', async () => {
       const {menuItem} = createMenuItem(Promise.resolve());
 
-      menuItem.selected();
+      await menuItem.selected();
       await submitName('Intro');
 
       expect(menuItem.get('label')).toBe('Added to shared fragments');
@@ -437,7 +441,7 @@ describe('SectionMenuItems', () => {
       const errors = [];
       app.on('error', error => errors.push(error.message));
 
-      menuItem.selected();
+      await menuItem.selected();
       await submitName('Intro');
 
       expect(menuItem.get('label')).toBe('Add to shared fragments');
@@ -446,12 +450,49 @@ describe('SectionMenuItems', () => {
       app.off('error');
     });
 
+    it('shows dialog with libraries and fragment kind', async () => {
+      const {menuItem} = createMenuItem(pendingExtraction());
+
+      await menuItem.selected();
+
+      expect(ExtractFragmentDialogView.show).toHaveBeenCalledWith(expect.objectContaining({
+        kind: 'sections',
+        libraries: expect.any(FragmentLibrariesCollection)
+      }));
+    });
+
+    it('passes category and library to extraction', async () => {
+      const {entry, sections, menuItem} = createMenuItem(pendingExtraction());
+
+      await menuItem.selected();
+      ExtractFragmentDialogView.show.mock.calls[0][0].onSubmit({
+        title: 'Intro', category: 'Intros', libraryId: 5, newLibraryTitle: undefined
+      });
+
+      expect(entry.extractSectionsToFragmentLibrary).toHaveBeenCalledWith(sections, {
+        title: 'Intro', category: 'Intros', libraryId: 5, newLibraryTitle: undefined
+      });
+    });
+
+    it('reports error when libraries cannot be loaded', async () => {
+      FragmentLibrariesCollection.prototype.fetch.mockRejectedValue({status: 500});
+      const {menuItem} = createMenuItem(pendingExtraction());
+      const errors = [];
+      app.on('error', error => errors.push(error.message));
+
+      await menuItem.selected();
+
+      expect(ExtractFragmentDialogView.show).not.toHaveBeenCalled();
+      expect(errors).toEqual(['Could not load libraries.']);
+      app.off('error');
+    });
+
     it('reports missing permission', async () => {
       const {menuItem} = createMenuItem(Promise.reject({status: 403}));
       const errors = [];
       app.on('error', error => errors.push(error.message));
 
-      menuItem.selected();
+      await menuItem.selected();
       await submitName('Intro');
 
       expect(errors).toEqual(['Not allowed.']);

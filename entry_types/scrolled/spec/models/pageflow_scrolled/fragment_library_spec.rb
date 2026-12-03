@@ -80,112 +80,6 @@ module PageflowScrolled
       end
     end
 
-    describe '#copy_sections_to' do
-      it 'copies sections of fragment chapter to end of chapter' do
-        library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
-        fragment = create(:scrolled_chapter, revision: library_entry.draft)
-        create(:section, chapter: fragment, configuration: {'layout' => 'left'})
-        entry = create(:entry, type_name: 'scrolled')
-        chapter = create(:scrolled_chapter, revision: entry.draft)
-        create(:section, chapter:, position: 0)
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
-
-        sections = library.copy_sections_to(fragment_perma_id: fragment.perma_id,
-                                            entry: Pageflow::DraftEntry.new(entry),
-                                            chapter:)
-
-        expect(chapter.sections.reload.map(&:configuration))
-          .to match([anything, include('layout' => 'left')])
-        expect(sections).to eq([chapter.sections.last])
-      end
-
-      it 'raises not found for unknown fragment' do
-        library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
-        entry = create(:entry, type_name: 'scrolled')
-        chapter = create(:scrolled_chapter, revision: entry.draft)
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
-
-        expect {
-          library.copy_sections_to(fragment_perma_id: 404,
-                                   entry: Pageflow::DraftEntry.new(entry),
-                                   chapter:)
-        }.to raise_error(ActiveRecord::RecordNotFound)
-      end
-    end
-
-    describe '#prepare_content_elements_for' do
-      it 'returns unsaved content elements of fragment in order' do
-        library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
-        fragment = create(:scrolled_chapter,
-                          revision: library_entry.draft,
-                          configuration: {'fragment' => {'kind' => 'contentElements'}})
-        section = create(:section, chapter: fragment)
-        create(:content_element, :text_block, section:, position: 1)
-        create(:content_element, :heading, section:, position: 0,
-                                           configuration: {'children' => 'Hello'})
-        entry = create(:entry, type_name: 'scrolled')
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
-
-        content_elements = library.prepare_content_elements_for(
-          fragment_perma_id: fragment.perma_id,
-          entry: Pageflow::DraftEntry.new(entry)
-        )
-
-        expect(content_elements.map(&:type_name)).to eq(%w[heading textBlock])
-        expect(content_elements.first.configuration).to eq('children' => 'Hello')
-        expect(content_elements).to all(be_new_record)
-      end
-
-      it 'rewrites file references and uses files in entry' do
-        library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
-        library_draft_entry = Pageflow::DraftEntry.new(library_entry)
-        image_file = create(:image_file, used_in: library_entry.draft)
-        fragment = create(:scrolled_chapter,
-                          revision: library_entry.draft,
-                          configuration: {'fragment' => {'kind' => 'contentElements'}})
-        section = create(:section, chapter: fragment)
-        create(:content_element,
-               section:,
-               type_name: 'textBlock',
-               configuration: {
-                 'value' => [{'type' => 'paragraph', 'children' => [
-                   {'type' => 'link',
-                    'href' => {'file' => {
-                      'permaId' => library_draft_entry.find_file(Pageflow::ImageFile,
-                                                                 image_file.id).perma_id,
-                      'collectionName' => 'imageFiles'
-                    }},
-                    'children' => [{'text' => 'Download'}]}
-                 ]}]
-               })
-        entry = create(:entry, type_name: 'scrolled')
-        create_list(:image_file, 2, used_in: entry.draft)
-        draft_entry = Pageflow::DraftEntry.new(entry)
-        library = FragmentLibrary.new(library_draft_entry)
-
-        content_elements = library.prepare_content_elements_for(
-          fragment_perma_id: fragment.perma_id,
-          entry: draft_entry
-        )
-
-        expect(content_elements.first.configuration
-                 .dig('value', 0, 'children', 0, 'href', 'file', 'permaId'))
-          .to eq(draft_entry.find_file(Pageflow::ImageFile, image_file.id).perma_id)
-      end
-
-      it 'raises not found for section fragment' do
-        library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
-        fragment = create(:scrolled_chapter, revision: library_entry.draft)
-        entry = create(:entry, type_name: 'scrolled')
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
-
-        expect {
-          library.prepare_content_elements_for(fragment_perma_id: fragment.perma_id,
-                                               entry: Pageflow::DraftEntry.new(entry))
-        }.to raise_error(ActiveRecord::RecordNotFound)
-      end
-    end
-
     describe '.shared_for_account' do
       it 'returns oldest shared library of account' do
         account = create(:account)
@@ -208,14 +102,59 @@ module PageflowScrolled
       end
     end
 
-    describe '#extract_sections_from' do
-      it 'creates library entry on first extraction' do
+    describe '.for_extraction' do
+      it 'returns library with given id' do
         account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:)
-        section = create(:section, revision: entry.draft)
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        entry = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        library = FragmentLibrary.for_extraction(account:, library_id: entry.id.to_s)
+
+        expect(library.id).to eq(entry.id)
+      end
+
+      it 'raises not found for library of other account' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
+
+        expect {
+          FragmentLibrary.for_extraction(account:, library_id: entry.id.to_s)
+        }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+
+      it 'returns unpersisted library with given title' do
+        account = create(:account)
+        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        library = FragmentLibrary.for_extraction(account:, new_library_title: 'Election')
+
+        expect(library).not_to be_persisted
+        expect(library.account).to eq(account)
+      end
+
+      it 'falls back to oldest shared library of account' do
+        account = create(:account)
+        entry = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+
+        library = FragmentLibrary.for_extraction(account:, library_id: '', new_library_title: ' ')
+
+        expect(library.id).to eq(entry.id)
+      end
+    end
+
+    describe '#persist!' do
+      include_context 'fake translations'
+
+      before do
+        translation(:de, 'pageflow_scrolled.fragment_library.title', 'Geteilte Fragmente')
+        translation(:en, 'pageflow_scrolled.fragment_library.title', 'Shared fragments')
+      end
+
+      it 'creates shared library entry for account' do
+        account = create(:account)
         library = FragmentLibrary.shared_for_account(account)
 
-        library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry), sections: [section])
+        library.persist!(locale: 'en')
 
         expect(library).to be_persisted
         expect(library.entry.to_model).to have_attributes(account:,
@@ -223,149 +162,39 @@ module PageflowScrolled
                                                           fragment_library: 'shared')
       end
 
-      it 'copies sections into chapter with title' do
+      it 'keeps existing entry' do
         account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:)
-        chapter = create(:scrolled_chapter, revision: entry.draft)
-        first_section = create(:section, chapter:, position: 0,
-                                         configuration: {'layout' => 'left'})
-        second_section = create(:section, chapter:, position: 1,
-                                          configuration: {'layout' => 'right'})
-        create(:content_element, :heading, section: second_section)
+        entry = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
         library = FragmentLibrary.shared_for_account(account)
 
-        library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry),
-                                      sections: [first_section, second_section],
-                                      title: ' Intro ')
+        library.persist!(locale: 'en')
 
-        expect(library.content.chapters.map(&:configuration)).to eq([{'title' => 'Intro'}])
-        expect(library.content.sections.map(&:configuration))
-          .to match([include('layout' => 'left'), include('layout' => 'right')])
-        expect(library.content.content_elements.map(&:type_name)).to eq(%w[heading])
+        expect(library.entry.id).to eq(entry.id)
       end
 
-      it 'omits title if blank title is given' do
-        account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:)
-        section = create(:section, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
+      it 'uses generated title in given locale' do
+        library = FragmentLibrary.shared_for_account(create(:account))
 
-        library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry),
-                                      sections: [section],
-                                      title: ' ')
+        library.persist!(locale: 'de')
 
-        expect(library.content.chapters.first.configuration).to eq({})
+        expect(library.entry.to_model.title).to eq('Geteilte Fragmente')
       end
 
-      describe 'library title' do
-        include_context 'fake translations'
+      it 'falls back to English for other locales' do
+        library = FragmentLibrary.shared_for_account(create(:account))
 
-        before do
-          translation(:de, 'pageflow_scrolled.fragment_library.title',
-                      'Bausteine von %{account_name}')
-          translation(:en, 'pageflow_scrolled.fragment_library.title',
-                      'Shared fragments of %{account_name}')
-        end
+        library.persist!(locale: 'fr')
 
-        it 'includes account name in locale of entry' do
-          account = create(:account, name: 'Acme')
-          entry = create(:entry, type_name: 'scrolled', account:, draft_attributes: {locale: 'de'})
-          section = create(:section, revision: entry.draft)
-          library = FragmentLibrary.shared_for_account(account)
-
-          library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry), sections: [section])
-
-          expect(library.entry.to_model.title).to eq('Bausteine von Acme')
-        end
-
-        it 'falls back to English for other locales' do
-          account = create(:account, name: 'Acme')
-          entry = create(:entry, type_name: 'scrolled', account:, draft_attributes: {locale: 'fr'})
-          section = create(:section, revision: entry.draft)
-          library = FragmentLibrary.shared_for_account(account)
-
-          library.extract_sections_from(entry: Pageflow::DraftEntry.new(entry), sections: [section])
-
-          expect(library.entry.to_model.title).to eq('Shared fragments of Acme')
-        end
-      end
-    end
-
-    describe '#extract_content_elements_from' do
-      it 'creates library entry on first extraction' do
-        account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:)
-        content_element = create(:content_element, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
-
-        library.extract_content_elements_from(entry: Pageflow::DraftEntry.new(entry),
-                                              content_elements: [content_element])
-
-        expect(library).to be_persisted
-        expect(library.entry.to_model).to have_attributes(account:,
-                                                          fragment_library: 'shared')
+        expect(library.entry.to_model.title).to eq('Shared fragments')
       end
 
-      it 'creates chapter marked as content elements fragment' do
-        account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:)
-        content_element = create(:content_element, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
+      it 'uses title of new library' do
+        library = FragmentLibrary.for_extraction(account: create(:account),
+                                                 new_library_title: ' Election ')
 
-        library.extract_content_elements_from(entry: Pageflow::DraftEntry.new(entry),
-                                              content_elements: [content_element],
-                                              title: ' Pull quote ')
+        library.persist!(locale: 'en')
 
-        expect(library.content.chapters.map(&:configuration))
-          .to match([{'title' => 'Pull quote', 'fragment' => {'kind' => 'contentElements'}}])
-      end
-
-      it 'omits title if blank title is given' do
-        account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:)
-        content_element = create(:content_element, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
-
-        library.extract_content_elements_from(entry: Pageflow::DraftEntry.new(entry),
-                                              content_elements: [content_element],
-                                              title: ' ')
-
-        expect(library.content.chapters.first.configuration).not_to have_key('title')
-      end
-
-      it 'copies content elements into single section' do
-        account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:)
-        section = create(:section, revision: entry.draft)
-        heading = create(:content_element, :heading, section:, position: 0)
-        text_block = create(:content_element, :text_block, section:, position: 1)
-        library = FragmentLibrary.shared_for_account(account)
-
-        library.extract_content_elements_from(entry: Pageflow::DraftEntry.new(entry),
-                                              content_elements: [heading, text_block])
-
-        expect(library.content.sections.size).to eq(1)
-        expect(library.content.content_elements.map(&:type_name))
-          .to eq(%w[heading textBlock])
-        expect(section.content_elements.reload).to eq([heading, text_block])
-      end
-
-      it 'appends fragment after existing fragments' do
-        account = create(:account)
-        library_entry = create(:entry, type_name: 'scrolled', account:,
-                                       fragment_library: 'shared')
-        create(:scrolled_chapter, revision: library_entry.draft, position: 0,
-                                  configuration: {'title' => 'Intro'})
-        entry = create(:entry, type_name: 'scrolled', account:)
-        content_element = create(:content_element, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
-
-        library.extract_content_elements_from(entry: Pageflow::DraftEntry.new(entry),
-                                              content_elements: [content_element],
-                                              title: 'Quote')
-
-        expect(library.content.chapters.map { |chapter| chapter.configuration['title'] })
-          .to eq(%w[Intro Quote])
+        expect(library.entry.to_model.title).to eq('Election')
       end
     end
   end

@@ -1,12 +1,18 @@
+import React from 'react';
+import ReactDOM from 'react-dom';
 import I18n from 'i18n-js';
 import Marionette from 'backbone.marionette';
 
-import {app} from 'pageflow/editor';
+import {app, getLocalStorage} from 'pageflow/editor';
 import {cssModulesUtils} from 'pageflow/ui';
 
+import {CategoryCombobox} from './CategoryCombobox';
 import {dialogView} from './mixins/dialogView';
 import dialogViewStyles from './mixins/dialogView.module.css';
 import styles from './ExtractFragmentDialogView.module.css';
+
+const lastUsedLibraryStorageKey = 'pageflow.scrolled.fragmentLibrary.lastExtractedInto';
+const newLibraryValue = 'new';
 
 const t = key => I18n.t(`pageflow_scrolled.editor.extract_fragment.${key}`);
 
@@ -21,6 +27,18 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
           <input type="text" class="${styles.input}">
         </label>
 
+        <div class="${styles.field} ${styles.categoryField}"></div>
+
+        <label class="${styles.field}">
+          <span class="${styles.label}">${t('library')}</span>
+          <select class="${styles.librarySelect}"></select>
+        </label>
+
+        <label class="${styles.field} ${styles.newLibraryField}" hidden>
+          <span class="${styles.label}">${t('new_library_title')}</span>
+          <input type="text" class="${styles.newLibraryTitleInput}">
+        </label>
+
         <div class="info_box info ${styles.hint}">
           ${t('shared_hint')}
         </div>
@@ -33,29 +51,100 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
     </div>
   `,
 
-  ui: cssModulesUtils.ui(styles, 'input'),
+  ui: cssModulesUtils.ui(styles,
+                         'input', 'categoryField',
+                         'librarySelect', 'newLibraryField', 'newLibraryTitleInput'),
 
   mixins: [dialogView],
 
   events: cssModulesUtils.events(styles, {
-    'submit form': 'submit'
+    'submit form': 'submit',
+    'change librarySelect': 'updateNewLibraryField'
   }),
 
   onRender() {
     this.ui.input.val(this.options.title || '');
+    this.category = '';
+
+    ReactDOM.render(
+      <CategoryCombobox categories={this.options.libraries.categories({kind: this.options.kind})}
+                        labelClassName={styles.label}
+                        onChange={category => this.category = category} />,
+      this.ui.categoryField[0]
+    );
+
+    this.ui.librarySelect.append([
+      ...this.updatableLibraries().map(library =>
+        new Option(library.get('title'), libraryValue(library))
+      ),
+      new Option(t('new_library'), newLibraryValue)
+    ]);
+
+    this.ui.librarySelect.val(this.initialLibraryValue());
+    this.updateNewLibraryField();
+  },
+
+  onClose() {
+    ReactDOM.unmountComponentAtNode(this.ui.categoryField[0]);
   },
 
   onShow() {
     this.ui.input.focus().select();
   },
 
+  updatableLibraries() {
+    return this.options.libraries.filter(library => library.get('canUpdate'));
+  },
+
+  initialLibraryValue() {
+    const values = this.updatableLibraries().map(libraryValue);
+    const storedValue = getLocalStorage()?.getItem(lastUsedLibraryStorageKey);
+
+    return values.includes(storedValue) ? storedValue : (values[0] ?? newLibraryValue);
+  },
+
+  updateNewLibraryField() {
+    this.ui.newLibraryField.prop('hidden', !this.isNewLibrarySelected());
+  },
+
+  isNewLibrarySelected() {
+    return this.ui.librarySelect.val() === newLibraryValue;
+  },
+
   submit(event) {
     event.preventDefault();
 
-    this.options.onSubmit(this.ui.input.val().trim());
+    const newLibraryTitle = this.ui.newLibraryTitleInput.val().trim();
+
+    if (this.isNewLibrarySelected() && !newLibraryTitle) {
+      this.ui.newLibraryTitleInput.focus();
+      return;
+    }
+
+    this.options.onSubmit({
+      title: this.ui.input.val().trim(),
+      category: this.category.trim(),
+      ...this.librarySubmitOptions(newLibraryTitle)
+    });
+
     this.close();
+  },
+
+  librarySubmitOptions(newLibraryTitle) {
+    if (this.isNewLibrarySelected()) {
+      return {libraryId: undefined, newLibraryTitle};
+    }
+
+    const value = this.ui.librarySelect.val();
+    getLocalStorage()?.setItem(lastUsedLibraryStorageKey, value);
+
+    return {libraryId: value ? Number(value) : undefined, newLibraryTitle: undefined};
   }
 });
+
+function libraryValue(library) {
+  return library.id === null || library.id === undefined ? '' : String(library.id);
+}
 
 ExtractFragmentDialogView.show = function(options) {
   app.dialogRegion.show(new ExtractFragmentDialogView(options).render());

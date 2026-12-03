@@ -281,6 +281,7 @@ module PageflowScrolled
       it 'rolls back other changes if one id is unknown' do
         entry = create(:entry, type_name: 'scrolled')
         section = create(:section, revision: entry.draft)
+        unknown_id = create(:content_element, section:).destroy.id
 
         authorize_for_editor_controller(entry)
         post(:batch,
@@ -290,7 +291,7 @@ module PageflowScrolled
                section_id: section.id,
                content_elements: [
                  {typeName: 'textBlock', configuration: {some: 'value'}},
-                 {id: 42, configuration: {other: 'value'}}
+                 {id: unknown_id, configuration: {other: 'value'}}
                ]
              }, format: 'json', as: :json)
 

@@ -5,12 +5,13 @@ import {editor} from 'pageflow-scrolled/editor';
 import {MultiSelectionView} from 'editor/views/MultiSelectionView';
 
 import {ExtractFragmentDialogView} from 'editor/views/ExtractFragmentDialogView';
+import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesCollection';
 
 import {
   DropDownButton, useFakeFeatures, useFakeTranslations, renderBackboneView
 } from 'pageflow/testHelpers';
 import {useEditorGlobals} from 'support';
-import {fireEvent, within} from '@testing-library/dom';
+import {fireEvent, waitFor, within} from '@testing-library/dom';
 
 describe('MultiSelectionView', () => {
   const {createEntry} = useEditorGlobals();
@@ -162,8 +163,9 @@ describe('MultiSelectionView', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
-    it('offers adding selected content elements to shared fragments', () => {
+    it('offers adding selected content elements to shared fragments', async () => {
       jest.spyOn(ExtractFragmentDialogView, 'show').mockImplementation(() => {});
+      jest.spyOn(FragmentLibrariesCollection.prototype, 'fetch').mockResolvedValue();
       const entry = createEntry({
         contentElements: [{id: 1, typeName: 'heading'}, {id: 2, typeName: 'heading'}]
       });
@@ -173,7 +175,8 @@ describe('MultiSelectionView', () => {
 
       renderBackboneView(view);
       DropDownButton.findAll(view)[0].selectMenuItemByLabel('Add to shared fragments');
-      ExtractFragmentDialogView.show.mock.calls[0][0].onSubmit('Quote');
+      await waitFor(() => expect(ExtractFragmentDialogView.show).toHaveBeenCalled());
+      ExtractFragmentDialogView.show.mock.calls[0][0].onSubmit({title: 'Quote'});
 
       expect(entry.extractContentElementsToFragmentLibrary)
         .toHaveBeenCalledWith(items, {title: 'Quote'});

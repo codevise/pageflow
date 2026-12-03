@@ -4,6 +4,7 @@ import {TextInputView} from 'pageflow/ui';
 import {editor} from 'pageflow-scrolled/editor';
 
 import {ExtractFragmentDialogView} from 'editor/views/ExtractFragmentDialogView';
+import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesCollection';
 
 import {ConfigurationEditor, useFakeFeatures, useFakeTranslations} from 'pageflow/testHelpers';
 import {factories, normalizeSeed, useEditorGlobals, useFakeXhr} from 'support';
@@ -114,16 +115,17 @@ describe('EditContentElementView', () => {
 
       afterEach(() => jest.restoreAllMocks());
 
-      it('offers adding content element to shared fragments', () => {
+      it('offers adding content element to shared fragments', async () => {
         jest.spyOn(ExtractFragmentDialogView, 'show').mockImplementation(() => {});
+        jest.spyOn(FragmentLibrariesCollection.prototype, 'fetch').mockResolvedValue();
         const view = createView();
         view.options.entry.extractContentElementsToFragmentLibrary =
           jest.fn(() => new Promise(() => {}));
 
-        view.getActionsMenuItems()
+        await view.getActionsMenuItems()
           .find(item => item.get('label') === 'Add to shared fragments')
           .selected();
-        ExtractFragmentDialogView.show.mock.calls[0][0].onSubmit('Quote');
+        ExtractFragmentDialogView.show.mock.calls[0][0].onSubmit({title: 'Quote'});
 
         expect(view.options.entry.extractContentElementsToFragmentLibrary)
           .toHaveBeenCalledWith([{id: 1}], {title: 'Quote'});

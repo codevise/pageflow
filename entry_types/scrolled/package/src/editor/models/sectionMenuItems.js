@@ -136,6 +136,7 @@ export const MoveSectionMenuItem = Backbone.Model.extend({
 
 export const ExtractSectionsFragmentMenuItem = ExtractFragmentMenuItem.extend({
   translationKeyPrefix: 'pageflow_scrolled.editor.extract_sections_fragment_menu_item',
+  fragmentKind: 'sections',
 
   initialize(attributes, {entry, sections}) {
     this.entry = entry;
