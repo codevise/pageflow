@@ -1,5 +1,7 @@
 import React, {createContext, useCallback, useContext, useMemo, useState} from 'react';
 
+import {getLocalStorage} from './localStorage';
+
 const noop = () => {};
 
 const CommentDisplayFilterContext = createContext({
@@ -47,16 +49,5 @@ function storeResolution(storageKey, resolution) {
 
   if (storage) {
     storage[storageKey] = resolution;
-  }
-}
-
-function getLocalStorage() {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage;
-  }
-  catch(e) {
-    // Safari throws SecurityError when accessing window.localStorage
-    // if cookies/website data are disabled.
-    return null;
   }
 }

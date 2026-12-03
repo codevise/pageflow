@@ -43,3 +43,10 @@
   overflow-y: auto;
   padding: space(3);
 }
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  padding: space(2) space(3);
+  border-top: solid 1px var(--ui-on-surface-color-lightest);
+}

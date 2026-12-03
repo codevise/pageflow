@@ -120,11 +120,15 @@ const ActivityPanel = React.forwardRef(function ActivityPanel({style, onClose}, 
          role="dialog"
          aria-label={t('pageflow_scrolled.review.activity.toggle')}
          data-comment-activity>
-      <div className={styles.scroller}>
-        <ActivityList highlightedThreadId={highlightedThreadId}
-                      onEntryClick={entry => goToThread(entry.threadId,
-                                                        {revealOnly: true})} />
-      </div>
+      <ActivityList highlightedThreadId={highlightedThreadId}
+                    onEntryClick={entry => goToThread(entry.threadId,
+                                                      {revealOnly: true})}>
+        {({list, filter}) =>
+          <>
+            <div className={styles.scroller}>{list}</div>
+            {filter && <div className={styles.footer}>{filter}</div>}
+          </>}
+      </ActivityList>
     </div>
   );
 });

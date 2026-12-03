@@ -2326,6 +2326,14 @@ de:
         yesterday: Gestern
         no_activity_yet: Noch keine Aktivität
         show_more: Mehr anzeigen
+        filters:
+          label: Aktivität filtern
+          new: Neu
+          participating: Beteiligt
+          unavailable:
+            new: Keine neue Aktivität
+            participating: Noch keine Themen mit eigenen Kommentaren
+        no_matching_activity: Keine passende Aktivität
       link_tooltip:
         not_published: Noch nicht veröffentlicht
         open_draft_preview: Vorschau des Entwurfs öffnen

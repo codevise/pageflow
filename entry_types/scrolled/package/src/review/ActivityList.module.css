@@ -19,6 +19,53 @@
   color: var(--ui-primary-color);
 }
 
+.filter {
+  display: flex;
+  margin-top: space(1);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(1);
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: space(1);
+  font: inherit;
+  color: var(--ui-on-surface-color-light);
+  background: transparent;
+  border: solid 1px var(--ui-on-surface-color-lighter);
+  border-radius: rounded(full);
+  padding: space(1) space(2);
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.pill:hover:enabled:not([aria-pressed='true']) {
+  color: var(--ui-on-surface-color);
+}
+
+.removeIcon {
+  width: 0.6em;
+  height: 0.6em;
+  margin-left: space(-0.5);
+  stroke-width: 4;
+}
+
+.pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pill[aria-pressed='true'] {
+  color: var(--ui-on-primary-color);
+  background-color: var(--ui-primary-color);
+  border-color: var(--ui-primary-color);
+}
+
 .blankSlate {
   margin: 0;
   padding: space(4) space(2);

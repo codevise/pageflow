@@ -2152,6 +2152,14 @@ en:
         yesterday: Yesterday
         no_activity_yet: No activity yet
         show_more: Show more
+        filters:
+          label: Filter activity
+          new: New
+          participating: Participating
+          unavailable:
+            new: No new activity
+            participating: No threads with own comments yet
+        no_matching_activity: No matching activity
       link_tooltip:
         not_published: Not published yet
         open_draft_preview: Open draft preview
