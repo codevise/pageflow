@@ -1,12 +1,11 @@
-import React from 'react';
-import ReactDOM from 'react-dom';
+import Backbone from 'backbone';
 import I18n from 'i18n-js';
 import Marionette from 'backbone.marionette';
 
 import {app, getLocalStorage} from 'pageflow/editor';
 import {cssModulesUtils} from 'pageflow/ui';
 
-import {CategoryCombobox} from './CategoryCombobox';
+import {CategoryInputView} from './inputs/CategoryInputView';
 import {dialogView} from './mixins/dialogView';
 import dialogViewStyles from './mixins/dialogView.module.css';
 import styles from './ExtractFragmentDialogView.module.css';
@@ -64,14 +63,15 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
 
   onRender() {
     this.ui.input.val(this.options.title || '');
-    this.category = '';
+    this.draft = new Backbone.Model();
 
-    ReactDOM.render(
-      <CategoryCombobox categories={this.options.libraries.categories({kind: this.options.kind})}
-                        labelClassName={styles.label}
-                        onChange={category => this.category = category} />,
-      this.ui.categoryField[0]
-    );
+    this.appendSubview(new CategoryInputView({
+      model: this.draft,
+      propertyName: 'category',
+      label: I18n.t('pageflow_scrolled.editor.category_combobox.label'),
+      libraries: this.options.libraries,
+      kind: this.options.kind
+    }), {to: this.ui.categoryField});
 
     this.ui.librarySelect.append([
       ...this.updatableLibraries().map(library =>
@@ -82,10 +82,6 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
 
     this.ui.librarySelect.val(this.initialLibraryValue());
     this.updateNewLibraryField();
-  },
-
-  onClose() {
-    ReactDOM.unmountComponentAtNode(this.ui.categoryField[0]);
   },
 
   onShow() {
@@ -123,7 +119,7 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
 
     this.options.onSubmit({
       title: this.ui.input.val().trim(),
-      category: this.category.trim(),
+      category: this.draft.get('category') || '',
       ...this.librarySubmitOptions(newLibraryTitle)
     });
 

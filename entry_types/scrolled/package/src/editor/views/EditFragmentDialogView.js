@@ -1,12 +1,11 @@
-import React from 'react';
-import ReactDOM from 'react-dom';
+import Backbone from 'backbone';
 import I18n from 'i18n-js';
 import Marionette from 'backbone.marionette';
 
 import {app} from 'pageflow/editor';
 import {cssModulesUtils} from 'pageflow/ui';
 
-import {CategoryCombobox} from './CategoryCombobox';
+import {CategoryInputView} from './inputs/CategoryInputView';
 import {dialogView} from './mixins/dialogView';
 import dialogViewStyles from './mixins/dialogView.module.css';
 import styles from './EditFragmentDialogView.module.css';
@@ -46,19 +45,15 @@ export const EditFragmentDialogView = Marionette.ItemView.extend({
     const {fragment, libraries} = this.options;
 
     this.ui.input.val(fragment.get('title') || '');
-    this.category = fragment.get('category') || '';
+    this.draft = new Backbone.Model({category: fragment.get('category')});
 
-    ReactDOM.render(
-      <CategoryCombobox categories={libraries.categories({kind: fragment.get('kind')})}
-                        initialValue={this.category}
-                        labelClassName={styles.label}
-                        onChange={category => this.category = category} />,
-      this.ui.categoryField[0]
-    );
-  },
-
-  onClose() {
-    ReactDOM.unmountComponentAtNode(this.ui.categoryField[0]);
+    this.appendSubview(new CategoryInputView({
+      model: this.draft,
+      propertyName: 'category',
+      label: I18n.t('pageflow_scrolled.editor.category_combobox.label'),
+      libraries,
+      kind: fragment.get('kind')
+    }), {to: this.ui.categoryField});
   },
 
   onShow() {
@@ -71,7 +66,7 @@ export const EditFragmentDialogView = Marionette.ItemView.extend({
 
     Promise.resolve(this.options.fragment.save({
       title: this.ui.input.val().trim(),
-      category: this.category.trim()
+      category: this.draft.get('category') || ''
     }, {patch: true, wait: true})).then(
       () => this.close(),
       () => {
