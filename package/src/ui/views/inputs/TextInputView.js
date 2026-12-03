@@ -36,7 +36,13 @@ export const TextInputView = Marionette.ItemView.extend({
   },
 
   events: {
-    'change': 'onChange'
+    'change': 'onChange',
+
+    'keydown input': function(event) {
+      if (event.key === 'Enter') {
+        this.onChange();
+      }
+    }
   },
 
   onRender: function() {
@@ -55,6 +61,21 @@ export const TextInputView = Marionette.ItemView.extend({
   onClose: function() {
     if(this.validate()) {
       this.save();
+    }
+  },
+
+  /**
+   * Focus the input.
+   *
+   * @param {Object} [options]
+   * @param {boolean} [options.select=false]
+   *   Also select the current text.
+   */
+  focus: function({select} = {}) {
+    this.ui.input.focus();
+
+    if (select) {
+      this.ui.input.select();
     }
   },
 

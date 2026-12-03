@@ -1,4 +1,6 @@
 import Backbone from 'backbone';
+import '@testing-library/jest-dom/extend-expect';
+import userEvent from '@testing-library/user-event';
 
 import {TextInputView} from 'pageflow/ui';
 
@@ -149,6 +151,56 @@ describe('pageflow.TextInputView', () => {
 
         expect(textInputView.$el.hasClass('invalid')).toBe(true);
       });
+    });
+  });
+
+  it('saves value when enter is pressed before form is submitted', async () => {
+    const user = userEvent.setup();
+    const model = new Backbone.Model({});
+    const textInputView = new TextInputView({model, propertyName: 'name'});
+    const form = document.createElement('form');
+    let submittedName;
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      submittedName = model.get('name');
+    });
+    form.appendChild(textInputView.render().el);
+    document.body.appendChild(form);
+
+    await user.type(textInputView.ui.input[0], 'Intro{Enter}');
+    form.remove();
+
+    expect(submittedName).toEqual('Intro');
+  });
+
+  describe('#focus', () => {
+    it('focuses input', () => {
+      const textInputView = new TextInputView({
+        model: new Backbone.Model({}),
+        propertyName: 'name'
+      });
+      document.body.appendChild(textInputView.render().el);
+
+      textInputView.focus();
+
+      expect(textInputView.ui.input[0]).toHaveFocus();
+      textInputView.$el.remove();
+    });
+
+    it('supports selecting text', () => {
+      const textInputView = new TextInputView({
+        model: new Backbone.Model({name: 'Intro'}),
+        propertyName: 'name'
+      });
+      document.body.appendChild(textInputView.render().el);
+
+      textInputView.focus({select: true});
+
+      const input = textInputView.ui.input[0];
+      expect(input).toHaveFocus();
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+      textInputView.$el.remove();
     });
   });
 });
