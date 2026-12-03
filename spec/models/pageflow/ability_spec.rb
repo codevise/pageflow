@@ -20,6 +20,22 @@ module Pageflow
 
         expect(ability.can?(:manage, file)).to eq(true)
       end
+
+      it 'can publish entries' do
+        user = create(:user, :admin)
+        entry = create(:entry)
+        ability = Ability.new(user)
+
+        expect(ability.can?(:publish, entry)).to eq(true)
+      end
+
+      it 'cannot publish fragment libraries' do
+        user = create(:user, :admin)
+        entry = create(:entry, fragment_library: 'shared')
+        ability = Ability.new(user)
+
+        expect(ability.can?(:publish, entry)).to eq(false)
+      end
     end
 
     context 'with registered policies' do

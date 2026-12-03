@@ -64,6 +64,11 @@ export const EditEntryView = Marionette.Layout.extend({
   },
 
   _updatePublishButton: function() {
+    if (this.model.get('fragment_library')) {
+      this.ui.publishButton.remove();
+      return;
+    }
+
     var disabled = !this.model.get('publishable');
 
     this.ui.publishButton.toggleClass('disabled', disabled);

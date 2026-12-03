@@ -37,6 +37,22 @@ describe('EditEntryView', () => {
     expect(item).toHaveText('some translation');
   });
 
+  it('renders publish button', () => {
+    const view = new EditEntryView({model: factories.entry()});
+
+    view.render();
+
+    expect(view.$el).toHaveDescendant('a.publish');
+  });
+
+  it('does not render publish button for fragment libraries', () => {
+    const view = new EditEntryView({model: factories.entry({fragment_library: 'shared'})});
+
+    view.render();
+
+    expect(view.$el).not.toHaveDescendant('a.publish');
+  });
+
   describe('menu item indicator', () => {
     function renderMenuItem(entry) {
       editor.registerMainMenuItem({
