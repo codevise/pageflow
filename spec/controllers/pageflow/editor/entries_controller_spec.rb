@@ -293,6 +293,16 @@ module Pageflow
         expect(response.body).to include_json(entry: {last_published_with_noindex: true})
       end
 
+      it 'renders fragment_library' do
+        user = create(:user)
+        entry = create(:entry, with_editor: user, fragment_library: 'shared')
+
+        sign_in(user, scope: :user)
+        get(:seed, params: {id: entry}, format: 'json')
+
+        expect(response.body).to include_json(entry: {fragment_library: 'shared'})
+      end
+
       it 'renders structured_data_type_name' do
         user = create(:user)
         entry = create(:entry, with_editor: user)

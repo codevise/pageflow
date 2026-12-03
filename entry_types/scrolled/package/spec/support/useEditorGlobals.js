@@ -41,15 +41,17 @@ export function useEditorGlobals({fileTypes = []} = {}) {
     createEntry(options) {
       const {
         metadata,
+        entryAttributes,
         imageFiles, videoFiles, audioFiles, textTrackFiles,
         filesAttributes,
         site,
         widgets,
+        fragmentLibraries,
         ...seedOptions
       } = options;
 
       const {entry} = setGlobals({
-        entry: factories.entry(ScrolledEntry, {metadata}, {
+        entry: factories.entry(ScrolledEntry, {...entryAttributes, metadata}, {
           site: new Site(site),
           fileTypes: editor.fileTypes,
           filesAttributes: {
@@ -63,6 +65,11 @@ export function useEditorGlobals({fileTypes = []} = {}) {
           entryTypeSeed: normalizeSeed(seedOptions)
         })
       });
+
+      if (fragmentLibraries) {
+        entry.fragmentLibraries.set(fragmentLibraries.map(factories.fragmentLibrary));
+        jest.spyOn(entry.fragmentLibraries, 'load').mockResolvedValue(entry.fragmentLibraries);
+      }
 
       return entry;
     }

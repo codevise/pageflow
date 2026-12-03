@@ -115,11 +115,19 @@ export const DropDownButtonView = Marionette.ItemView.extend({
     var left = offset.left - parentOffset.left;
 
     this.ui.menu.css({
-      top: top + this.$el.height(),
+      width: this.options.fullWidth ? this.$el.width() : null
+    });
+
+    var buttonRect = this.el.getBoundingClientRect();
+    var menuHeight = this.ui.menu[0].getBoundingClientRect().height;
+    var opensUpwards = buttonRect.bottom + menuHeight > window.innerHeight &&
+                       buttonRect.top - menuHeight >= 0;
+
+    this.ui.menu.css({
+      top: opensUpwards ? top - menuHeight : top + buttonRect.height,
       left: this.options.alignMenu === 'right' ?
             left + this.$el.width() - this.ui.menu.outerWidth() :
-            left,
-      width: this.options.fullWidth ? this.$el.width() : null
+            left
     });
   },
 

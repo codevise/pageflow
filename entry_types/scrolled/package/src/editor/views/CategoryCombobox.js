@@ -5,7 +5,7 @@ import {Combobox, ComboboxOption} from './Combobox';
 
 const t = key => I18n.t(`pageflow_scrolled.editor.category_combobox.${key}`);
 
-export function CategoryCombobox({categories, initialValue = '', labelClassName, onChange}) {
+export function CategoryCombobox({categories, initialValue = '', disabled, onChange}) {
   const [value, setValue] = useState(initialValue);
   const [query, setQuery] = useState(null);
 
@@ -34,8 +34,7 @@ export function CategoryCombobox({categories, initialValue = '', labelClassName,
   return (
     <Combobox value={value}
               onChange={select}
-              label={t('label')}
-              labelClassName={labelClassName}
+              disabled={disabled}
               buttonLabel={t('show_categories')}
               displayValue={category => category}
               onInputChange={event => setQuery(event.target.value)}

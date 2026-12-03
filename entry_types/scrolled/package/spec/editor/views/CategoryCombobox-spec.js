@@ -9,7 +9,6 @@ import '@testing-library/jest-dom/extend-expect';
 
 describe('CategoryCombobox', () => {
   useFakeTranslations({
-    'pageflow_scrolled.editor.category_combobox.label': 'Category',
     'pageflow_scrolled.editor.category_combobox.new_category': 'Create category',
     'pageflow_scrolled.editor.category_combobox.show_categories': 'Show categories'
   });
@@ -27,7 +26,7 @@ describe('CategoryCombobox', () => {
     return {
       ...result,
       onChange,
-      input: result.getByRole('combobox', {name: 'Category'}),
+      input: result.getByRole('combobox'),
       suggestions: () =>
         within(result.getByRole('listbox')).getAllByRole('option')
           .map(option => option.textContent)
@@ -44,7 +43,7 @@ describe('CategoryCombobox', () => {
     const user = userEvent.setup();
     const {getByRole, suggestions} = renderCombobox({categories: ['Intros', 'Outros']});
 
-    await user.click(getByRole('button', {name: 'Category Show categories'}));
+    await user.click(getByRole('button', {name: 'Show categories'}));
 
     expect(suggestions()).toEqual(['Intros', 'Outros']);
   });
@@ -142,7 +141,7 @@ describe('CategoryCombobox', () => {
 
     await user.type(input, 'Out');
     await user.click(getByRole('button', {name: 'Outside'}));
-    await user.click(getByRole('button', {name: 'Category Show categories'}));
+    await user.click(getByRole('button', {name: 'Show categories'}));
 
     expect(suggestions()).toEqual(['Intros', 'Outros']);
   });

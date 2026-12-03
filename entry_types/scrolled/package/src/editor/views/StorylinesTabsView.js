@@ -9,12 +9,11 @@ export const StorylinesTabsView = Marionette.View.extend({
   render() {
     this.tabsView = new TabsView({
       i18n: 'pageflow_scrolled.editor.storylines_tabs',
-      defaultTab: this.options.defaultTab ||
-                  (this.options.entry.isCurrentSectionInExcursion() ? 'excursions' : 'main')
+      defaultTab: this.options.defaultTab || this.currentTabName()
     });
 
-    ['main', 'excursions'].forEach(name => {
-      const storyline = this.options.entry.storylines[name]();
+    this.tabs().forEach(([name, role]) => {
+      const storyline = this.options.entry.storylines[role]();
 
       if (storyline) {
         this.tabsView.tab(name, () =>
@@ -31,10 +30,25 @@ export const StorylinesTabsView = Marionette.View.extend({
     return this;
   },
 
+  tabs() {
+    if (this.options.entry.isFragmentLibrary()) {
+      return [['fragments', 'main']];
+    }
+
+    return [['main', 'main'], ['excursions', 'excursions']];
+  },
+
+  currentTabName() {
+    if (this.options.entry.isFragmentLibrary()) {
+      return 'fragments';
+    }
+
+    return this.options.entry.isCurrentSectionInExcursion() ? 'excursions' : 'main';
+  },
+
   updateTab() {
     if (this.tabsView) {
-      const tabName = this.options.entry.isCurrentSectionInExcursion() ? 'excursions' : 'main';
-      this.tabsView.changeTab(tabName);
+      this.tabsView.changeTab(this.currentTabName());
     }
   }
 });

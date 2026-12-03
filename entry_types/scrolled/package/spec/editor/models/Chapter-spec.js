@@ -685,6 +685,61 @@ describe('Chapter', () => {
     });
   });
 
+  describe('#getDisplayNumber', () => {
+    useFakeTranslations({
+      'pageflow_scrolled.editor.chapter_item.chapter': 'Chapter',
+      'pageflow_scrolled.editor.chapter_item.sections_fragment': 'Section fragment',
+      'pageflow_scrolled.editor.chapter_item.content_elements_fragment': 'Element fragment'
+    });
+
+    function createLibrary() {
+      return factories.entry(ScrolledEntry, {fragment_library: 'shared'}, {
+        entryTypeSeed: normalizeSeed({
+          storylines: [{id: 100, role: 'main'}],
+          chapters: [
+            {id: 1, storylineId: 100, position: 0, configuration: {}},
+            {
+              id: 2, storylineId: 100, position: 1,
+              configuration: {fragment: {kind: 'contentElements'}}
+            }
+          ]
+        })
+      });
+    }
+
+    it('returns sections fragment label in fragment library', () => {
+      expect(createLibrary().chapters.get(1).getDisplayNumber()).toEqual('Section fragment');
+    });
+
+    it('returns content elements fragment label in fragment library', () => {
+      expect(createLibrary().chapters.get(2).getDisplayNumber()).toEqual('Element fragment');
+    });
+
+    it('is used as display name of untitled fragment', () => {
+      expect(createLibrary().chapters.get(2).getDisplayName()).toEqual('Element fragment');
+    });
+  });
+
+  describe('#fragmentKind', () => {
+    it('defaults to sections', () => {
+      const entry = factories.entry(ScrolledEntry, {}, {
+        entryTypeSeed: normalizeSeed({chapters: [{id: 1, configuration: {}}]})
+      });
+
+      expect(entry.chapters.get(1).fragmentKind()).toEqual('sections');
+    });
+
+    it('reads kind from fragment configuration', () => {
+      const entry = factories.entry(ScrolledEntry, {}, {
+        entryTypeSeed: normalizeSeed({
+          chapters: [{id: 1, configuration: {fragment: {kind: 'contentElements'}}}]
+        })
+      });
+
+      expect(entry.chapters.get(1).fragmentKind()).toEqual('contentElements');
+    });
+  });
+
   describe('#isExcursion', () => {
     it('returns false for chapters in main storyline', () => {
       const entry = factories.entry(ScrolledEntry, {}, {

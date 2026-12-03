@@ -572,6 +572,10 @@ export const ScrolledEntry = Entry.extend({
 
   isCurrentSectionInExcursion() {
     return !!this.get('currentExcursionId');
+  },
+
+  isFragmentLibrary() {
+    return !!this.get('fragment_library');
   }
 });
 

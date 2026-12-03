@@ -15,6 +15,14 @@ describe('Combobox', () => {
     expect(getByRole('combobox', {name: 'Category'})).toHaveAttribute('placeholder', 'Pick one');
   });
 
+  it('disables browser autocomplete', () => {
+    const {getByRole} = render(
+      <Combobox value="" onChange={jest.fn()} label="Category" />
+    );
+
+    expect(getByRole('combobox', {name: 'Category'})).toHaveAttribute('autocomplete', 'off');
+  });
+
   it('lists options when button is clicked', async () => {
     const user = userEvent.setup();
     const {getByRole, getAllByRole} = render(

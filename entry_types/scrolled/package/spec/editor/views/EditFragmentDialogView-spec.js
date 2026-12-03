@@ -70,14 +70,14 @@ describe('EditFragmentDialogView', () => {
     const {getByRole} = renderDialog();
 
     expect(getByRole('textbox', {name: 'Name'})).toHaveValue('Intro');
-    expect(getByRole('combobox', {name: 'Category'})).toHaveValue('Intros');
+    expect(getByRole('combobox')).toHaveValue('Intros');
   });
 
   it('suggests categories of fragments of same kind', async () => {
     const user = userEvent.setup();
     const {getByRole, getAllByRole} = renderDialog();
 
-    await user.click(getByRole('button', {name: 'Category Show categories'}));
+    await user.click(getByRole('button', {name: 'Show categories'}));
 
     expect(getAllByRole('option').map(option => option.textContent))
       .toEqual(['Intros', 'Outros']);
@@ -89,12 +89,22 @@ describe('EditFragmentDialogView', () => {
 
     await user.clear(getByRole('textbox', {name: 'Name'}));
     await user.type(getByRole('textbox', {name: 'Name'}), ' Opener ');
-    await user.click(getByRole('button', {name: 'Category Show categories'}));
+    await user.click(getByRole('button', {name: 'Show categories'}));
     await user.click(getByRole('option', {name: 'Outros'}));
     await user.click(getByRole('button', {name: 'Save'}));
 
     expect(JSON.parse(testContext.requests[0].requestBody))
       .toEqual({title: 'Opener', category: 'Outros'});
+  });
+
+  it('saves name when enter is pressed', async () => {
+    const user = userEvent.setup();
+    const {getByRole} = renderDialog();
+
+    await user.type(getByRole('textbox', {name: 'Name'}), ' video{Enter}');
+
+    expect(JSON.parse(testContext.requests[0].requestBody))
+      .toEqual({title: 'Intro video', category: 'Intros'});
   });
 
   it('closes once saved', async () => {

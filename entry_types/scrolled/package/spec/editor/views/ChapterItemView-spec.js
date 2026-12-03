@@ -167,6 +167,35 @@ describe('ChapterItemView', () => {
   describe('with fragments feature', () => {
     useFakeFeatures('editor', ['fragments']);
 
+    it('does not render add buttons in element fragments of fragment library', () => {
+      const entry = createEntry({
+        entryAttributes: {fragment_library: 'shared'},
+        chapters: [{
+          id: 1, permaId: 100, position: 0,
+          configuration: {fragment: {kind: 'contentElements'}}
+        }]
+      });
+      const view = new ChapterItemView({entry, model: entry.chapters.get(1)});
+
+      render(view);
+
+      expect(screen.queryByRole('link', {name: 'New section'})).toBeNull();
+      expect(screen.queryByRole('button', {name: 'Insert fragment'})).toBeNull();
+    });
+
+    it('renders add buttons in section fragments of fragment library', () => {
+      const entry = createEntry({
+        entryAttributes: {fragment_library: 'shared'},
+        chapters: [{id: 1, permaId: 100, position: 0, configuration: {}}]
+      });
+      const view = new ChapterItemView({entry, model: entry.chapters.get(1)});
+
+      render(view);
+
+      expect(screen.getByRole('link', {name: 'New section'})).toBeInTheDocument();
+      expect(screen.getByRole('button', {name: 'Insert fragment'})).toBeInTheDocument();
+    });
+
     it('opens fragment library dialog from fragment button', () => {
       const show = jest.spyOn(FragmentLibraryDialogView, 'show').mockImplementation(() => {});
       const entry = createEntry({

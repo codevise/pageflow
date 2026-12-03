@@ -47,10 +47,20 @@ export const Chapter = Backbone.Model.extend({
   },
 
   getDisplayNumber() {
+    if (this.entry.isFragmentLibrary()) {
+      return I18n.t(this.fragmentKind() === 'contentElements' ?
+                    'pageflow_scrolled.editor.chapter_item.content_elements_fragment' :
+                    'pageflow_scrolled.editor.chapter_item.sections_fragment');
+    }
+
     if (this.storyline.isMain()) {
       return I18n.t('pageflow_scrolled.editor.chapter_item.chapter') + ' ' +
              (this.storyline.chapters.indexOf(this) + 1);
     }
+  },
+
+  fragmentKind() {
+    return this.configuration.get('fragment')?.kind || 'sections';
   },
 
   isExcursion() {

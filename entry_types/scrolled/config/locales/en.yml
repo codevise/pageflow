@@ -200,6 +200,8 @@ en:
         save_error: There was an error while saving this chapter.
         chapter: Chapter
         excursion: Excursion
+        sections_fragment: Section fragment
+        content_elements_fragment: Element fragment
         unnamed: Untitled
         hidden_in_navigation: Hidden in navigation bar
       common_content_element_attributes:
@@ -1273,6 +1275,13 @@ en:
         tabs:
           chapter: Chapter
           excursion: Excursion
+          fragment: Fragment
+      edit_fragment_chapter:
+        attributes:
+          fragment:
+            label: Category
+          title:
+            label: Name
       edit_motif_area:
         blank_slate: No area selected.
         cancel: Cancel
@@ -1295,6 +1304,12 @@ en:
 
           It can be restored from the trash.
         destroy: Delete chapter
+      destroy_fragment_menu_item:
+        confirm_destroy: |-
+          Really delete this fragment?
+
+          It can be restored from the trash.
+        destroy: Delete fragment
       destroy_content_element_menu_item:
         confirm_destroy: |-
           Really delete this element?
@@ -1652,11 +1667,15 @@ en:
       storylines_tabs:
         main: Outline
         excursions: Excursions
+        fragments: Fragments
       storyline_item:
         reorder_chapters: To ease reordering, chapters have been collapsed.
         done: Done
         add_chapter: New chapter
         add_excursion: New excursion
+        add_fragment: New fragment
+        add_sections_fragment: Section fragment
+        add_content_elements_fragment: Element fragment
         excursion_blank_slate: |-
           <p>
             <strong>Excursions</strong> provide additional content
@@ -1862,12 +1881,14 @@ en:
 
             This cannot be undone.
           destroy: Empty trash
+        fragment: "Fragment “%{title}”"
         hint: Chapters, sections and content elements deleted from this story can be restored here.
         load_failed: Deleted content could not be loaded.
         origin: "Section from %{chapter}"
         origin_missing: Section from a deleted chapter
         restore: Restore
         restore_chapter_failed: Could not restore the chapter.
+        restore_fragment_failed: Could not restore the fragment.
         restore_content_elements_failed: Could not restore the content elements.
         restore_failed: Could not restore the section.
         trashed_at: "Deleted %{time}"

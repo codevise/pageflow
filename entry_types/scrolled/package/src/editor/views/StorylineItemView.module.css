@@ -37,3 +37,13 @@
   composes: addButton from './buttons.module.css';
   composes: button from './outline.module.css';
 }
+
+.addFragment {
+  composes: plusCircled from './icons.module.css';
+}
+
+:global(.drop_down_button) > button.addFragment:global(.has_icon_and_text) {
+  background-color: var(--ui-primary-color);
+  border-color: var(--ui-primary-color);
+  color: var(--ui-on-primary-color);
+}

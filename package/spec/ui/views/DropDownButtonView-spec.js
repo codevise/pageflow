@@ -214,6 +214,38 @@ describe('DropDownButtonView', () => {
     expect(menu.style.left).toEqual('0px');
   });
 
+  it('opens menu upwards if it would be cut off at bottom of viewport', () => {
+    const dropDownButtonView = new DropDownButtonView({
+      openOnClick: true,
+      items: new Backbone.Collection([{label: 'Item 1'}])
+    });
+    const {getByRole} = render(dropDownButtonView);
+    const menu = dropDownButtonView.el.querySelector('.drop_down_button_menu');
+
+    stubLayout(dropDownButtonView.el, {top: window.innerHeight - 30, left: 0, height: 30});
+    stubLayout(menu, {top: 0, left: 0, height: 100});
+    Object.defineProperty(menu, 'offsetParent', {get: () => document.body});
+    getByRole('button').click();
+
+    expect(menu.style.top).toEqual(`${window.innerHeight - 30 - 100}px`);
+  });
+
+  it('opens menu downwards if there is not enough space above either', () => {
+    const dropDownButtonView = new DropDownButtonView({
+      openOnClick: true,
+      items: new Backbone.Collection([{label: 'Item 1'}])
+    });
+    const {getByRole} = render(dropDownButtonView);
+    const menu = dropDownButtonView.el.querySelector('.drop_down_button_menu');
+
+    stubLayout(dropDownButtonView.el, {top: 50, left: 0, height: 30});
+    stubLayout(menu, {top: 0, left: 0, height: window.innerHeight});
+    Object.defineProperty(menu, 'offsetParent', {get: () => document.body});
+    getByRole('button').click();
+
+    expect(menu.style.top).toEqual('80px');
+  });
+
   function mapToText(el) {
     return el.map(function() {
       return $(this).text().trim();
@@ -221,7 +253,7 @@ describe('DropDownButtonView', () => {
   }
 });
 
-function stubLayout(element, {top, left}) {
+function stubLayout(element, {top, left, height = 0}) {
   element.getClientRects = () => [{}];
-  element.getBoundingClientRect = () => ({top, left, width: 0, height: 0});
+  element.getBoundingClientRect = () => ({top, left, width: 0, height, bottom: top + height});
 }

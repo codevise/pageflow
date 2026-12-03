@@ -48,3 +48,7 @@ export const DestroyChapterMenuItem = DestroyMenuItem.extend({
     );
   }
 });
+
+export const DestroyFragmentMenuItem = DestroyChapterMenuItem.extend({
+  translationKeyPrefix: 'pageflow_scrolled.editor.destroy_fragment_menu_item'
+});

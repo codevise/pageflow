@@ -93,7 +93,7 @@ module Pageflow
     end
 
     def publish?
-      query.has_at_least_role?(:publisher)
+      !@entry.fragment_library? && query.has_at_least_role?(:publisher)
     end
 
     def create_any?

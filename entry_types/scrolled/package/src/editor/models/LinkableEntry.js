@@ -56,6 +56,10 @@ const LinkableEntryOutline = Backbone.Model.extend({
 
   isCurrentSectionInExcursion() {
     return false;
+  },
+
+  isFragmentLibrary() {
+    return false;
   }
 });
 

@@ -25,14 +25,15 @@ export const Storyline = Backbone.Model.extend({
     this.entry = options.entry;
   },
 
-  addChapter(attributes) {
+  addChapter(attributes, options) {
     return this.chapters.create({
       position: this.chapters.length ? Math.max(...this.chapters.pluck('position')) + 1 : 0,
       storylineId: this.id,
       ...attributes
     }, {
       entry: this.entry,
-      sections: this.entry.sections
+      sections: this.entry.sections,
+      ...options
     });
   },
 

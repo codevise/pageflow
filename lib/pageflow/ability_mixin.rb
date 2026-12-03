@@ -295,6 +295,7 @@ module Pageflow
       end
       can :manage, [Storyline, Chapter, Page]
       can :manage, [Entry, Revision]
+      cannot :publish, Entry, &:fragment_library?
       can :manage, Pageflow.config.file_types.map(&:model)
       can :manage, Folder
       can :manage, Site

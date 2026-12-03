@@ -22,6 +22,7 @@ export function Combobox({
           <div className={styles.inputWrapper}>
             <HeadlessCombobox.Input className={styles.input}
                                     placeholder={placeholder}
+                                    autoComplete="off"
                                     displayValue={displayValue}
                                     onClick={() => !open && buttonRef.current.click()}
                                     onChange={onInputChange}

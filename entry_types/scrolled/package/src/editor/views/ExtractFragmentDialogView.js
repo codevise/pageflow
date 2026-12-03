@@ -1,12 +1,11 @@
-import React from 'react';
-import ReactDOM from 'react-dom';
+import Backbone from 'backbone';
 import I18n from 'i18n-js';
 import Marionette from 'backbone.marionette';
 
 import {app, getLocalStorage} from 'pageflow/editor';
-import {cssModulesUtils} from 'pageflow/ui';
+import {cssModulesUtils, SelectInputView, TextInputView} from 'pageflow/ui';
 
-import {CategoryCombobox} from './CategoryCombobox';
+import {CategoryInputView} from './inputs/CategoryInputView';
 import {dialogView} from './mixins/dialogView';
 import dialogViewStyles from './mixins/dialogView.module.css';
 import styles from './ExtractFragmentDialogView.module.css';
@@ -22,22 +21,7 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
       <form class="editor ${dialogViewStyles.box} ${styles.form}">
         <h1 class="${dialogViewStyles.header}">${t('header')}</h1>
 
-        <label class="${styles.field}">
-          <span class="${styles.label}">${t('name')}</span>
-          <input type="text" class="${styles.input}">
-        </label>
-
-        <div class="${styles.field} ${styles.categoryField}"></div>
-
-        <label class="${styles.field}">
-          <span class="${styles.label}">${t('library')}</span>
-          <select class="${styles.librarySelect}"></select>
-        </label>
-
-        <label class="${styles.field} ${styles.newLibraryField}" hidden>
-          <span class="${styles.label}">${t('new_library_title')}</span>
-          <input type="text" class="${styles.newLibraryTitleInput}">
-        </label>
+        <div class="${styles.fields}"></div>
 
         <div class="info_box info ${styles.hint}">
           ${t('shared_hint')}
@@ -51,79 +35,89 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
     </div>
   `,
 
-  ui: cssModulesUtils.ui(styles,
-                         'input', 'categoryField',
-                         'librarySelect', 'newLibraryField', 'newLibraryTitleInput'),
+  ui: cssModulesUtils.ui(styles, 'fields'),
 
   mixins: [dialogView],
 
   events: cssModulesUtils.events(styles, {
-    'submit form': 'submit',
-    'change librarySelect': 'updateNewLibraryField'
+    'submit form': 'submit'
   }),
 
   onRender() {
-    this.ui.input.val(this.options.title || '');
-    this.category = '';
+    const libraries = this.updatableLibraries();
 
-    ReactDOM.render(
-      <CategoryCombobox categories={this.options.libraries.categories({kind: this.options.kind})}
-                        labelClassName={styles.label}
-                        onChange={category => this.category = category} />,
-      this.ui.categoryField[0]
-    );
+    this.draft = new Backbone.Model({
+      title: this.options.title || '',
+      library: this.initialLibraryValue(libraries)
+    });
 
-    this.ui.librarySelect.append([
-      ...this.updatableLibraries().map(library =>
-        new Option(library.get('title'), libraryValue(library))
-      ),
-      new Option(t('new_library'), newLibraryValue)
-    ]);
+    this.nameInputView = new TextInputView({
+      model: this.draft,
+      propertyName: 'title',
+      label: t('name')
+    });
 
-    this.ui.librarySelect.val(this.initialLibraryValue());
-    this.updateNewLibraryField();
-  },
+    this.newLibraryTitleInputView = new TextInputView({
+      model: this.draft,
+      propertyName: 'newLibraryTitle',
+      label: t('new_library_title'),
+      visibleBinding: 'library',
+      visibleBindingValue: newLibraryValue
+    });
 
-  onClose() {
-    ReactDOM.unmountComponentAtNode(this.ui.categoryField[0]);
+    this.appendSubview(this.nameInputView, {to: this.ui.fields});
+
+    this.appendSubview(new CategoryInputView({
+      model: this.draft,
+      propertyName: 'category',
+      label: I18n.t('pageflow_scrolled.editor.category_combobox.label'),
+      libraries: this.options.libraries,
+      kind: this.options.kind
+    }), {to: this.ui.fields});
+
+    this.appendSubview(new SelectInputView({
+      model: this.draft,
+      propertyName: 'library',
+      label: t('library'),
+      values: [...libraries.map(libraryValue), newLibraryValue],
+      texts: [...libraries.map(library => library.get('title')), t('new_library')]
+    }), {to: this.ui.fields});
+
+    this.appendSubview(this.newLibraryTitleInputView, {to: this.ui.fields});
   },
 
   onShow() {
-    this.ui.input.focus().select();
+    this.nameInputView.focus({select: true});
   },
 
   updatableLibraries() {
     return this.options.libraries.filter(library => library.get('canUpdate'));
   },
 
-  initialLibraryValue() {
-    const values = this.updatableLibraries().map(libraryValue);
+  initialLibraryValue(libraries) {
+    const values = libraries.map(libraryValue);
     const storedValue = getLocalStorage()?.getItem(lastUsedLibraryStorageKey);
 
     return values.includes(storedValue) ? storedValue : (values[0] ?? newLibraryValue);
   },
 
-  updateNewLibraryField() {
-    this.ui.newLibraryField.prop('hidden', !this.isNewLibrarySelected());
-  },
-
   isNewLibrarySelected() {
-    return this.ui.librarySelect.val() === newLibraryValue;
+    return this.draft.get('library') === newLibraryValue;
   },
 
   submit(event) {
     event.preventDefault();
 
-    const newLibraryTitle = this.ui.newLibraryTitleInput.val().trim();
+    const newLibraryTitle = (this.draft.get('newLibraryTitle') || '').trim();
 
     if (this.isNewLibrarySelected() && !newLibraryTitle) {
-      this.ui.newLibraryTitleInput.focus();
+      this.newLibraryTitleInputView.focus();
       return;
     }
 
     this.options.onSubmit({
-      title: this.ui.input.val().trim(),
-      category: this.category.trim(),
+      title: this.draft.get('title').trim(),
+      category: this.draft.get('category') || '',
       ...this.librarySubmitOptions(newLibraryTitle)
     });
 
@@ -135,7 +129,7 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
       return {libraryId: undefined, newLibraryTitle};
     }
 
-    const value = this.ui.librarySelect.val();
+    const value = this.draft.get('library');
     getLocalStorage()?.setItem(lastUsedLibraryStorageKey, value);
 
     return {libraryId: value ? Number(value) : undefined, newLibraryTitle: undefined};

@@ -222,6 +222,17 @@ module Pageflow
                     to: :destroy,
                     topic: -> { create(:entry) }
 
+    describe 'publish?' do
+      it 'does not allow publisher to publish fragment library' do
+        entry = create(:entry, fragment_library: 'shared')
+        user = create(:user, :publisher, on: entry)
+
+        policy = EntryPolicy.new(user, entry)
+
+        expect(policy).not_to permit_action(:publish)
+      end
+    end
+
     describe 'create_any?' do
       it 'allows admin to view new entry form' do
         user = create(:user, :admin)

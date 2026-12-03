@@ -93,7 +93,7 @@ describe('ExtractFragmentDialogView', () => {
     const user = userEvent.setup();
     const {getByRole, onSubmit} = renderDialog();
 
-    await user.type(getByRole('combobox', {name: 'Category'}), ' Intros ');
+    await user.type(getByRole('combobox', {name: ''}), ' Intros ');
     await user.click(getByRole('button', {name: 'Add'}));
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: 'Intros'}));
@@ -114,7 +114,7 @@ describe('ExtractFragmentDialogView', () => {
       ]
     });
 
-    await user.click(getByRole('button', {name: 'Category Show categories'}));
+    await user.click(getByRole('button', {name: 'Show categories'}));
 
     expect(suggestedCategories(getByRole)).toEqual(['Quotes']);
   });
@@ -129,7 +129,7 @@ describe('ExtractFragmentDialogView', () => {
       ]
     });
 
-    await user.click(getByRole('button', {name: 'Category Show categories'}));
+    await user.click(getByRole('button', {name: 'Show categories'}));
     await user.click(getByRole('option', {name: 'Intros'}));
     await user.click(getByRole('button', {name: 'Add'}));
 
