@@ -121,7 +121,7 @@ const TrashItemView = Marionette.ItemView.extend({
 
       this.model.restore().catch(() => {
         this.ui.restore.prop('disabled', false);
-        this.ui.error.text(t(restoreFailedKeys[this.model.get('kind')]));
+        this.ui.error.text(t(this.restoreFailedKey()));
       });
     }
   }),
@@ -168,11 +168,25 @@ const TrashItemView = Marionette.ItemView.extend({
     ReactDOM.unmountComponentAtNode(this.ui.thumbnail[0]);
   },
 
+  restoreFailedKey() {
+    if (this.model.get('kind') === 'chapter' && this.options.entry.isFragmentLibrary()) {
+      return 'restore_fragment_failed';
+    }
+
+    return restoreFailedKeys[this.model.get('kind')];
+  },
+
   originLabel() {
     const {entry} = this.options;
     const originPermaId = this.model.get('originPermaId');
 
-    if (this.model.get('kind') === 'chapter') {
+    if (this.model.get('kind') === 'chapter' && entry.isFragmentLibrary()) {
+      return t('fragment', {
+        title: this.model.get('title') ||
+               I18n.t('pageflow_scrolled.editor.chapter_item.unnamed')
+      });
+    }
+    else if (this.model.get('kind') === 'chapter') {
       return t('chapter', {
         title: this.model.get('title') ||
                I18n.t('pageflow_scrolled.editor.chapter_item.unnamed'),

@@ -200,6 +200,8 @@ de:
         save_error: Beim Speichern des Kapitels ist ein Fehler aufgetreten.
         chapter: Kapitel
         excursion: Exkurs
+        sections_fragment: Abschnittsfragment
+        content_elements_fragment: Elementfragment
         unnamed: Unbenannt
         hidden_in_navigation: In der Navigationsleiste ausgeblendet
       common_content_element_attributes:
@@ -1883,12 +1885,14 @@ de:
 
             Diese Aktion kann nicht rückgängig gemacht werden.
           destroy: Papierkorb leeren
+        fragment: "Fragment „%{title}“"
         hint: Aus diesem Beitrag gelöschte Kapitel, Abschnitte und Inhaltselemente können hier wiederhergestellt werden.
         load_failed: Gelöschte Inhalte konnten nicht geladen werden.
         origin: "Abschnitt aus %{chapter}"
         origin_missing: Abschnitt aus einem gelöschten Kapitel
         restore: Wiederherstellen
         restore_chapter_failed: Das Kapitel konnte nicht wiederhergestellt werden.
+        restore_fragment_failed: Das Fragment konnte nicht wiederhergestellt werden.
         restore_content_elements_failed: Die Inhaltselemente konnten nicht wiederhergestellt werden.
         restore_failed: Der Abschnitt konnte nicht wiederhergestellt werden.
         trashed_at: "Gelöscht %{time}"

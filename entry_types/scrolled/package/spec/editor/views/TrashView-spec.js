@@ -38,6 +38,8 @@ describe('TrashView', () => {
     'pageflow_scrolled.editor.trash_view.restore': 'Restore',
     'pageflow_scrolled.editor.trash_view.restore_failed': 'Could not restore',
     'pageflow_scrolled.editor.trash_view.restore_chapter_failed': 'Could not restore chapter',
+    'pageflow_scrolled.editor.trash_view.restore_fragment_failed': 'Could not restore fragment',
+    'pageflow_scrolled.editor.trash_view.fragment': 'Fragment %{title}',
     'pageflow_scrolled.editor.trash_view.trashed_at': 'Deleted %{time}',
     'pageflow_scrolled.editor.trash_view.chapter.one': 'Chapter %{title} with 1 section',
     'pageflow_scrolled.editor.trash_view.chapter.other':
@@ -72,8 +74,9 @@ describe('TrashView', () => {
     return getAllByRole('listitem').filter(item => item.classList.contains(styles.item));
   }
 
-  function render(items) {
+  function render(items, {entryAttributes} = {}) {
     const entry = createEntry({
+      entryAttributes,
       chapters: [{id: 1, permaId: 100, position: 0, configuration: {title: 'Intro'}}]
     });
     testContext.entry = entry;
@@ -183,6 +186,27 @@ describe('TrashView', () => {
 
     expect(items[0]).toHaveTextContent('Chapter Outro with 2 sections');
     expect(items[1]).toHaveTextContent('Chapter Untitled with 1 section');
+  });
+
+  it('labels trashed chapters of fragment library as fragments', () => {
+    const {getAllByRole} = render([
+      {...trashItem({id: 5}), kind: 'chapter', title: 'Outro'}
+    ], {entryAttributes: {fragment_library: 'shared'}});
+
+    expect(trashItems(getAllByRole)[0]).toHaveTextContent('Fragment Outro');
+  });
+
+  it('displays fragment specific error when restoring fragment fails', async () => {
+    const {getByRole, getAllByRole} = render([
+      {...trashItem({id: 5}), kind: 'chapter', originPermaId: 999}
+    ], {entryAttributes: {fragment_library: 'shared'}});
+
+    fireEvent.click(getByRole('button', {name: 'Restore'}));
+
+    await waitFor(() =>
+      expect(within(trashItems(getAllByRole)[0]).getByText('Could not restore fragment'))
+        .toBeInTheDocument()
+    );
   });
 
   it('renders blank slate when nothing has been deleted', () => {

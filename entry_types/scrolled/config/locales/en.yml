@@ -200,6 +200,8 @@ en:
         save_error: There was an error while saving this chapter.
         chapter: Chapter
         excursion: Excursion
+        sections_fragment: Section fragment
+        content_elements_fragment: Element fragment
         unnamed: Untitled
         hidden_in_navigation: Hidden in navigation bar
       common_content_element_attributes:
@@ -1863,12 +1865,14 @@ en:
 
             This cannot be undone.
           destroy: Empty trash
+        fragment: "Fragment “%{title}”"
         hint: Chapters, sections and content elements deleted from this story can be restored here.
         load_failed: Deleted content could not be loaded.
         origin: "Section from %{chapter}"
         origin_missing: Section from a deleted chapter
         restore: Restore
         restore_chapter_failed: Could not restore the chapter.
+        restore_fragment_failed: Could not restore the fragment.
         restore_content_elements_failed: Could not restore the content elements.
         restore_failed: Could not restore the section.
         trashed_at: "Deleted %{time}"
