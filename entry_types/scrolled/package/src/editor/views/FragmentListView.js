@@ -29,6 +29,12 @@ export const FragmentListView = Marionette.ItemView.extend({
     }
   }),
 
+  initialize() {
+    this.listenTo(this.options.libraries, 'add remove change:title', this.render);
+    this.listenTo(this.options.libraries, 'remove',
+                  library => this.stopListening(library.fragments));
+  },
+
   onRender() {
     const libraries = this.librariesWithFragments();
 
@@ -44,10 +50,12 @@ export const FragmentListView = Marionette.ItemView.extend({
                        storedLibraryId :
                        '');
 
-    this.options.libraries.each(library =>
-      this.listenTo(library.fragments, 'change:title change:category',
-                    () => this.selectLibrary(this.libraryId))
-    );
+    this.options.libraries.each(library => {
+      this.stopListening(library.fragments);
+      this.listenTo(library.fragments, 'add remove', this.render);
+      this.listenTo(library.fragments, 'change:title change:category change:collections',
+                    () => this.selectLibrary(this.libraryId));
+    });
   },
 
   librariesWithFragments() {

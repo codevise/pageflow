@@ -279,6 +279,85 @@ describe('FragmentListView', () => {
     });
   });
 
+  it('renders fragments added when libraries are fetched again', () => {
+    const {view, container} = renderList([library(1, 'Shared', [['Intro']])]);
+    const libraries = view.options.libraries;
+
+    libraries.set([library(1, 'Shared', [['Intro'], ['Outro']])]);
+    libraries.trigger('sync', libraries);
+
+    expect(cardTexts(container)).toEqual(['Intro', 'Outro']);
+  });
+
+  it('renders pills for libraries added when libraries are fetched again', () => {
+    const {view, getByRole} = renderList([library(1, 'Shared', [['Intro']])]);
+    const libraries = view.options.libraries;
+
+    libraries.set([library(1, 'Shared', [['Intro']]), library(2, 'Other', [['Other']])]);
+    libraries.trigger('sync', libraries);
+
+    expect(getByRole('button', {name: 'Other'})).toBeInTheDocument();
+  });
+
+  it('regroups when fragment of library added by refetch changes', () => {
+    const {view, container} = renderList([library(1, 'Shared', [['Intro']])]);
+    const libraries = view.options.libraries;
+
+    libraries.set([library(1, 'Shared', [['Intro']]), library(2, 'Other', [['Other']])]);
+    libraries.trigger('sync', libraries);
+    libraries.get(2).fragments.first().set('title', 'Renamed');
+
+    expect(cardTexts(container)).toEqual(['Intro', 'Renamed']);
+  });
+
+  it('keeps cards when libraries are fetched again without changes', () => {
+    const {view, container} = renderList([library(1, 'Shared', [['Intro']])]);
+    const libraries = view.options.libraries;
+    const card = container.querySelector('[data-card]');
+
+    libraries.set([library(1, 'Shared', [['Intro']])]);
+    libraries.trigger('sync', libraries);
+
+    expect(container.querySelector('[data-card]')).toBe(card);
+  });
+
+  it('re-renders cards when content of fragment changes', () => {
+    const {view, container} = renderList([library(1, 'Shared', [['Intro']])]);
+    const libraries = view.options.libraries;
+    const card = container.querySelector('[data-card]');
+    const changed = library(1, 'Shared', [['Intro']]);
+    changed.collections.sections = [{id: 1, permaId: 10, chapterId: 100, configuration: {}}];
+
+    libraries.set([changed]);
+
+    expect(container.querySelector('[data-card]')).not.toBe(card);
+  });
+
+  it('triggers single filter event per fragment change after libraries were added', () => {
+    const {view} = renderList([library(1, 'Shared', [['Intro']])]);
+    const libraries = view.options.libraries;
+    const listener = jest.fn();
+
+    libraries.add(library(2, 'Other', [['Other']]));
+    view.on('filter', listener);
+    libraries.fragments()[0].set('title', 'Renamed');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores fragments of libraries removed when libraries are fetched again', () => {
+    const {view} = renderList([library(1, 'Shared', [['Intro']]), library(2, 'Other', [['Other']])]);
+    const libraries = view.options.libraries;
+    const removedLibrary = libraries.get(2);
+    const listener = jest.fn();
+
+    libraries.set([library(1, 'Shared', [['Intro']])]);
+    view.on('filter', listener);
+    removedLibrary.fragments.first().set('title', 'Renamed');
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
   it('regroups fragments when category of fragment changes', () => {
     const {view, container, getAllByRole} = renderList([
       library(1, 'Shared', [['Intro', {category: 'Intros'}], ['Outro', {category: 'Outros'}]])

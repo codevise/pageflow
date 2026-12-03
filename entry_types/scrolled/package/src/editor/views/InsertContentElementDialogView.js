@@ -6,7 +6,6 @@ import {app, CollectionView} from 'pageflow/editor';
 import {features} from 'pageflow/frontend';
 import {TabsView, cssModulesUtils} from 'pageflow/ui';
 
-import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
 
 import {FragmentListView} from './FragmentListView';
 import {FragmentThumbnailView} from './FragmentThumbnailView';
@@ -100,10 +99,8 @@ export const InsertContentElementDialogView = Marionette.ItemView.extend({
 
   libraries() {
     if (!this.librariesPromise) {
-      const libraries = new FragmentLibrariesCollection();
-
-      this.librariesPromise = libraries.fetch().then(() => libraries);
-      this.librariesPromise.fail(() => {
+      this.librariesPromise = this.options.entry.fragmentLibraries.load();
+      this.librariesPromise.catch(() => {
         this.librariesPromise = null;
       });
     }

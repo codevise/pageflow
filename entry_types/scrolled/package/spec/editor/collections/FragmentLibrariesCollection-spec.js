@@ -1,6 +1,10 @@
 import {
   FragmentLibrariesCollection
 } from 'editor/collections/FragmentLibrariesCollection';
+import {ScrolledEntry} from 'editor/models/ScrolledEntry';
+
+import {setupGlobals} from 'pageflow/testHelpers';
+import {factories, useFakeXhr} from 'support';
 
 describe('FragmentLibrariesCollection', () => {
   function library(attributes, {chapters, sections = [], contentElements = []}) {
@@ -148,6 +152,102 @@ describe('FragmentLibrariesCollection', () => {
 
       expect(fragment.get('sections').map(section => section.permaId)).toEqual([1000, 1200]);
       expect(fragment.firstSectionPermaId()).toEqual(1000);
+    });
+  });
+
+  describe('#load', () => {
+    let testContext;
+
+    beforeEach(() => {
+      testContext = {};
+    });
+
+    setupGlobals({
+      entry: () => factories.entry(ScrolledEntry, {id: 1})
+    });
+
+    useFakeXhr(() => testContext);
+
+    function respond(status, libraries = []) {
+      testContext.server.respondWith('GET', /fragment_libraries/, [
+        status, {'Content-Type': 'application/json'}, JSON.stringify(libraries)
+      ]);
+      testContext.server.respond();
+    }
+
+    it('resolves with libraries once fetched', async () => {
+      const libraries = new FragmentLibrariesCollection();
+
+      const promise = libraries.load();
+      respond(200, [library({id: 3, title: 'Shared'}, {chapters: []})]);
+
+      expect(await promise).toBe(libraries);
+      expect(libraries.pluck('title')).toEqual(['Shared']);
+    });
+
+    it('rejects if first fetch fails', async () => {
+      const libraries = new FragmentLibrariesCollection();
+
+      const promise = libraries.load();
+      respond(500);
+
+      await expect(promise).rejects.toBeTruthy();
+    });
+
+    it('resolves without waiting for refetch once loaded', async () => {
+      const libraries = new FragmentLibrariesCollection();
+      const firstLoad = libraries.load();
+      respond(200, [library({id: 3, title: 'Shared'}, {chapters: []})]);
+      await firstLoad;
+
+      expect(await libraries.load()).toBe(libraries);
+      expect(testContext.requests).toHaveLength(2);
+      expect(libraries.pluck('title')).toEqual(['Shared']);
+    });
+
+    it('updates loaded libraries in place once refetched', async () => {
+      const libraries = new FragmentLibrariesCollection();
+      const firstLoad = libraries.load();
+      respond(200, [library({id: 3, title: 'Shared'}, {chapters: [
+        {id: 1, permaId: 100, configuration: {title: 'Intro'}}
+      ]})]);
+      await firstLoad;
+      const fragment = libraries.fragments()[0];
+
+      await libraries.load();
+      respond(200, [library({id: 3, title: 'Shared'}, {chapters: [
+        {id: 1, permaId: 100, configuration: {title: 'Opener'}}
+      ]})]);
+
+      expect(libraries.fragments()[0]).toBe(fragment);
+      expect(fragment.get('title')).toEqual('Opener');
+    });
+
+    it('waits for refetch once invalidated', async () => {
+      const libraries = new FragmentLibrariesCollection();
+      const firstLoad = libraries.load();
+      respond(200, [library({id: 3, title: 'Shared'}, {chapters: []})]);
+      await firstLoad;
+
+      libraries.invalidate();
+      const secondLoad = libraries.load();
+      respond(200, [library({id: 3, title: 'Shared'}, {chapters: []}),
+                    library({id: 4, title: 'Marketing'}, {chapters: []})]);
+      await secondLoad;
+
+      expect(libraries.pluck('title')).toEqual(['Shared', 'Marketing']);
+    });
+
+    it('keeps loaded libraries if refetch fails', async () => {
+      const libraries = new FragmentLibrariesCollection();
+      const firstLoad = libraries.load();
+      respond(200, [library({id: 3, title: 'Shared'}, {chapters: []})]);
+      await firstLoad;
+
+      await libraries.load();
+      respond(500);
+
+      expect(libraries.pluck('title')).toEqual(['Shared']);
     });
   });
 

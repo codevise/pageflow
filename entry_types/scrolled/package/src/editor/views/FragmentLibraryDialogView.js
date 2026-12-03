@@ -5,7 +5,6 @@ import Marionette from 'backbone.marionette';
 import {app, getLocalStorage} from 'pageflow/editor';
 import {cssModulesUtils} from 'pageflow/ui';
 
-import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
 
 import {FragmentListView} from './FragmentListView';
 import {FragmentPreviewView} from './FragmentPreviewView';
@@ -54,12 +53,24 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
   }),
 
   initialize() {
-    this.libraries = new FragmentLibrariesCollection();
+    this.libraries = this.options.entry.fragmentLibraries;
     this.selection = new Backbone.Model();
   },
 
   onShow() {
-    this.listenTo(this.selection, 'change:fragment', this.updatePane);
+    this.listenTo(this.selection, 'change:fragment', (selection, fragment) => {
+      const previousFragment = selection.previous('fragment');
+
+      if (previousFragment) {
+        this.stopListening(previousFragment);
+      }
+
+      if (fragment) {
+        this.listenTo(fragment, 'change:collections', this.updatePane);
+      }
+
+      this.updatePane();
+    });
 
     this.previews = [
       this.showPreview(this.ui.preview, {}),
@@ -68,7 +79,7 @@ export const FragmentLibraryDialogView = Marionette.ItemView.extend({
 
     this.updatePane();
 
-    this.libraries.fetch().then(() => this.renderPanels());
+    this.libraries.load().then(() => this.renderPanels());
   },
 
   renderPanels() {

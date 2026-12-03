@@ -10,6 +10,24 @@ export const FragmentLibrariesCollection = Backbone.Collection.extend({
 
   model: FragmentLibrary,
 
+  load() {
+    const request = Promise.resolve(this.fetch()).then(() => {
+      this.loaded = true;
+      return this;
+    });
+
+    if (this.loaded) {
+      request.catch(() => {});
+      return Promise.resolve(this);
+    }
+
+    return request;
+  },
+
+  invalidate() {
+    this.loaded = false;
+  },
+
   fragments({kind, libraryId} = {}) {
     return this.models
       .filter(library => libraryId === undefined || library.id === libraryId)

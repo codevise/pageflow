@@ -74,4 +74,18 @@ describe('ScrolledEntry#extractSectionsToFragmentLibrary', () => {
 
     await expect(extraction).resolves.toBeUndefined();
   });
+
+  it('invalidates fragment libraries once extracted', async () => {
+    const {entry, server} = testContext;
+    const invalidate = jest.spyOn(entry.fragmentLibraries, 'invalidate');
+
+    const extraction = entry.extractSectionsToFragmentLibrary([entry.sections.get(10)]);
+    server.respond(
+      'POST', '/editor/entries/1/scrolled/section_fragment_extractions',
+      [201, {}, '']
+    );
+    await extraction;
+
+    expect(invalidate).toHaveBeenCalled();
+  });
 });

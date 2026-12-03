@@ -13,6 +13,7 @@ import {
   SectionsCollection,
   ContentElementsCollection
 } from '../../collections';
+import {FragmentLibrariesCollection} from '../../collections/FragmentLibrariesCollection';
 import {LinkableEntriesCollection} from '../../collections/LinkableEntriesCollection';
 import {LinkedEntriesCollection} from '../../collections/LinkedEntriesCollection';
 import {TrashItemsCollection} from '../../collections/TrashItemsCollection';
@@ -65,6 +66,7 @@ const defaultAspectRatios = [{
 export const ScrolledEntry = Entry.extend({
   setupFromEntryTypeSeed(seed) {
     this.consentVendors = new ConsentVendors({urlMatchers: seed.consentVendorUrlMatchers});
+    this.fragmentLibraries = new FragmentLibrariesCollection();
 
     this.contentElements = new ContentElementsCollection(seed.collections.contentElements);
     this.sections = new SectionsCollection(seed.collections.sections,
@@ -238,7 +240,7 @@ export const ScrolledEntry = Entry.extend({
         content_element_ids: items.map(({id}) => id),
         ...fragmentExtractionParams(options)
       }
-    })).then(() => undefined);
+    })).then(() => this.fragmentLibraries.invalidate());
   },
 
   extractSectionsToFragmentLibrary(sections, options = {}) {
@@ -249,7 +251,7 @@ export const ScrolledEntry = Entry.extend({
         section_ids: sections.map(section => section.id),
         ...fragmentExtractionParams(options)
       }
-    })).then(() => undefined);
+    })).then(() => this.fragmentLibraries.invalidate());
   },
 
   fileReferences() {

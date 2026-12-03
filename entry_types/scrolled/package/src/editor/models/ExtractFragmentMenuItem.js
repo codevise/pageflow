@@ -2,7 +2,6 @@ import Backbone from 'backbone';
 import I18n from 'i18n-js';
 import {app} from 'pageflow/editor';
 
-import {FragmentLibrariesCollection} from '../collections/FragmentLibrariesCollection';
 import {ExtractFragmentDialogView} from '../views/ExtractFragmentDialogView';
 
 export const ExtractFragmentMenuItem = Backbone.Model.extend({
@@ -11,10 +10,8 @@ export const ExtractFragmentMenuItem = Backbone.Model.extend({
   },
 
   selected() {
-    const libraries = new FragmentLibrariesCollection();
-
-    return Promise.resolve(libraries.fetch()).then(
-      () => ExtractFragmentDialogView.show({
+    return this.entry.fragmentLibraries.load().then(
+      libraries => ExtractFragmentDialogView.show({
         libraries,
         kind: this.fragmentKind,
         onSubmit: options => this.extract(options)
