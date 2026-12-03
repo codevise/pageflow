@@ -97,6 +97,16 @@ describe('EditFragmentDialogView', () => {
       .toEqual({title: 'Opener', category: 'Outros'});
   });
 
+  it('saves name when enter is pressed', async () => {
+    const user = userEvent.setup();
+    const {getByRole} = renderDialog();
+
+    await user.type(getByRole('textbox', {name: 'Name'}), ' video{Enter}');
+
+    expect(JSON.parse(testContext.requests[0].requestBody))
+      .toEqual({title: 'Intro video', category: 'Intros'});
+  });
+
   it('closes once saved', async () => {
     const user = userEvent.setup();
     const {view, getByRole} = renderDialog();

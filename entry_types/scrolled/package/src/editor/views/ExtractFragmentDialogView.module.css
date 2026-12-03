@@ -3,29 +3,11 @@
   max-width: 90vw;
 }
 
-.form .field {
-  display: block;
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   margin-bottom: 20px;
-}
-
-.label {
-  display: block;
-  margin-bottom: 4px;
-}
-
-.input,
-.librarySelect,
-.newLibraryTitleInput {
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.form .categoryField {
-  position: relative;
-}
-
-.form .newLibraryField[hidden] {
-  display: none;
 }
 
 .form .hint {
