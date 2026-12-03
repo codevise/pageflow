@@ -13,9 +13,9 @@ module PageflowScrolled
 
         @sections = authorized_scope(:read, FragmentLibrary)
                     .find(fragment_params[:entry_id])
-                    .copy_sections_to(fragment_perma_id: fragment_params[:chapter_perma_id],
-                                      entry: @entry,
-                                      chapter:)
+                    .sections_fragments
+                    .find(fragment_params[:chapter_perma_id])
+                    .copy_to(entry: @entry, chapter:)
 
         render :create, status: :created
       rescue ActiveRecord::RecordNotFound

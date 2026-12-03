@@ -23,5 +23,24 @@ module PageflowScrolled
         expect(library.content.content_elements.map(&:type_name)).to eq(%w[heading])
       end
     end
+
+    describe '#copy_to' do
+      it 'copies sections of fragment chapter to end of chapter' do
+        library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
+        fragment_chapter = create(:scrolled_chapter, revision: library_entry.draft)
+        create(:section, chapter: fragment_chapter, configuration: {'layout' => 'left'})
+        entry = create(:entry, type_name: 'scrolled')
+        chapter = create(:scrolled_chapter, revision: entry.draft)
+        create(:section, chapter:, position: 0)
+        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
+
+        sections = library.sections_fragments.find(fragment_chapter.perma_id)
+                          .copy_to(entry: Pageflow::DraftEntry.new(entry), chapter:)
+
+        expect(chapter.sections.reload.map(&:configuration))
+          .to match([anything, include('layout' => 'left')])
+        expect(sections).to eq([chapter.sections.last])
+      end
+    end
   end
 end

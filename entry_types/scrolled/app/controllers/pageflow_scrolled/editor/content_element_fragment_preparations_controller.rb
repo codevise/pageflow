@@ -12,8 +12,9 @@ module PageflowScrolled
         @content_elements =
           authorized_scope(:read, FragmentLibrary)
           .find(fragment_params[:entry_id])
-          .prepare_content_elements_for(fragment_perma_id: fragment_params[:chapter_perma_id],
-                                        entry: @entry)
+          .content_elements_fragments
+          .find(fragment_params[:chapter_perma_id])
+          .prepare_for(entry: @entry)
 
         render :create, status: :created
       rescue ActiveRecord::RecordNotFound

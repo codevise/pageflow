@@ -54,6 +54,22 @@ module PageflowScrolled
         expect(response.body).to include_json([{contentElements: [{typeName: 'heading'}]}])
       end
 
+      it 'responds with not found for content elements fragment' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        chapter = create(:scrolled_chapter, revision: entry.draft)
+        fragment = create_fragment(account:)
+        fragment.update!(configuration: {'fragment' => {'kind' => 'contentElements'}})
+
+        sign_in_and_lock(entry, user)
+        post_insertion(entry:, chapter:, fragment:)
+
+        expect(response.status).to eq(404)
+        expect(chapter.sections.count).to eq(0)
+      end
+
       it 'responds with not found for entry that is not a fragment library' do
         user = create(:user)
         account = create(:account, with_previewer: user)
