@@ -23,7 +23,7 @@ module Pageflow
              :to_model, :to_key, :to_param, :persisted?, :to_json,
              :first_published_at, :published_until, :published?,
              :last_published_with_noindex?,
-             :type_name,
+             :type_name, :fragment_library,
              to: :entry)
 
     delegate(:layout_version,

@@ -1652,6 +1652,7 @@ en:
       storylines_tabs:
         main: Outline
         excursions: Excursions
+        fragments: Fragments
       storyline_item:
         reorder_chapters: To ease reordering, chapters have been collapsed.
         done: Done

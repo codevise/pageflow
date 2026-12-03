@@ -1670,6 +1670,7 @@ de:
       storylines_tabs:
         main: Gliederung
         excursions: Exkurse
+        fragments: Fragmente
       storyline_item:
         reorder_chapters: Die Kapitel wurden zusammengeklappt, um das Umsortieren zu erleichtern.
         done: Fertig

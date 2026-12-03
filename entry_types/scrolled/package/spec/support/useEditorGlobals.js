@@ -41,6 +41,7 @@ export function useEditorGlobals({fileTypes = []} = {}) {
     createEntry(options) {
       const {
         metadata,
+        entryAttributes,
         imageFiles, videoFiles, audioFiles, textTrackFiles,
         filesAttributes,
         site,
@@ -49,7 +50,7 @@ export function useEditorGlobals({fileTypes = []} = {}) {
       } = options;
 
       const {entry} = setGlobals({
-        entry: factories.entry(ScrolledEntry, {metadata}, {
+        entry: factories.entry(ScrolledEntry, {...entryAttributes, metadata}, {
           site: new Site(site),
           fileTypes: editor.fileTypes,
           filesAttributes: {
