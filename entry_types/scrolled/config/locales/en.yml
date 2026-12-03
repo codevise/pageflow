@@ -1275,6 +1275,13 @@ en:
         tabs:
           chapter: Chapter
           excursion: Excursion
+          fragment: Fragment
+      edit_fragment_chapter:
+        attributes:
+          fragment:
+            label: Category
+          title:
+            label: Name
       edit_motif_area:
         blank_slate: No area selected.
         cancel: Cancel
@@ -1297,6 +1304,12 @@ en:
 
           It can be restored from the trash.
         destroy: Delete chapter
+      destroy_fragment_menu_item:
+        confirm_destroy: |-
+          Really delete this fragment?
+
+          It can be restored from the trash.
+        destroy: Delete fragment
       destroy_content_element_menu_item:
         confirm_destroy: |-
           Really delete this element?

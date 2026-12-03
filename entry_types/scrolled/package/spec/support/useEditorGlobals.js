@@ -46,6 +46,7 @@ export function useEditorGlobals({fileTypes = []} = {}) {
         filesAttributes,
         site,
         widgets,
+        fragmentLibraries,
         ...seedOptions
       } = options;
 
@@ -64,6 +65,11 @@ export function useEditorGlobals({fileTypes = []} = {}) {
           entryTypeSeed: normalizeSeed(seedOptions)
         })
       });
+
+      if (fragmentLibraries) {
+        entry.fragmentLibraries.set(fragmentLibraries.map(factories.fragmentLibrary));
+        jest.spyOn(entry.fragmentLibraries, 'load').mockResolvedValue(entry.fragmentLibraries);
+      }
 
       return entry;
     }

@@ -1293,6 +1293,13 @@ de:
         tabs:
           chapter: Kapitel
           excursion: Exkurs
+          fragment: Fragment
+      edit_fragment_chapter:
+        attributes:
+          fragment:
+            label: Kategorie
+          title:
+            label: Name
       edit_motif_area:
         blank_slate: Kein Bereich markiert.
         cancel: Abbrechen
@@ -1315,6 +1322,12 @@ de:
 
           Es kann aus dem Papierkorb wiederhergestellt werden.
         destroy: Kapitel löschen
+      destroy_fragment_menu_item:
+        confirm_destroy: |-
+          Fragment wirklich löschen?
+
+          Es kann aus dem Papierkorb wiederhergestellt werden.
+        destroy: Fragment löschen
       destroy_content_element_menu_item:
         confirm_destroy: |-
           Element wirklich löschen?
