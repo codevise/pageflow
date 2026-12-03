@@ -35,7 +35,7 @@ export const ChapterItemView = Marionette.Layout.extend({
      </div>
   `,
 
-  ui: cssModulesUtils.ui(styles, 'title', 'number', 'sections'),
+  ui: cssModulesUtils.ui(styles, 'title', 'number', 'sections', 'addButtons'),
 
   events: cssModulesUtils.events(styles, {
     'click addSection': function() {
@@ -70,6 +70,11 @@ export const ChapterItemView = Marionette.Layout.extend({
   },
 
   onRender() {
+    if (this.options.entry.isFragmentLibrary() &&
+        this.model.fragmentKind() === 'contentElements') {
+      this.ui.addButtons.remove();
+    }
+
     this.sectionsView = this.subview(new SortableCollectionView({
       el: this.ui.sections,
       collection: this.model.sections,

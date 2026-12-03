@@ -1660,6 +1660,9 @@ en:
         done: Done
         add_chapter: New chapter
         add_excursion: New excursion
+        add_fragment: New fragment
+        add_sections_fragment: Section fragment
+        add_content_elements_fragment: Element fragment
         excursion_blank_slate: |-
           <p>
             <strong>Excursions</strong> provide additional content

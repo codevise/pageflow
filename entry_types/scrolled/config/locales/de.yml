@@ -1678,6 +1678,9 @@ de:
         done: Fertig
         add_chapter: Neues Kapitel
         add_excursion: Neuer Exkurs
+        add_fragment: Neues Fragment
+        add_sections_fragment: Abschnittsfragment
+        add_content_elements_fragment: Elementfragment
         excursion_blank_slate: |-
           <p>
             <strong>Exkurse</strong> bieten zusätzliche Inhalte abseits des

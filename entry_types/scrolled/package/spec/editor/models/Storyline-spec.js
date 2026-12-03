@@ -33,6 +33,18 @@ describe('Storyline', () => {
       expect(storyline.chapters.length).toEqual(2);
       expect(chapter.get('position')).toEqual(6);
     });
+
+    it('passes options to create', () => {
+      const {entry} = testContext;
+      const storyline = entry.storylines.main();
+      const create = jest.spyOn(storyline.chapters, 'create');
+      const success = jest.fn();
+
+      storyline.addChapter({}, {success});
+
+      expect(create).toHaveBeenCalledWith(expect.anything(),
+                                          expect.objectContaining({success}));
+    });
   });
 
   describe('#appendChapter', () => {

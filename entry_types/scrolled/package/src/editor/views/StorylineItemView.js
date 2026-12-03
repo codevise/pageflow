@@ -1,6 +1,7 @@
+import Backbone from 'backbone';
 import Marionette from 'backbone.marionette';
 import I18n from 'i18n-js';
-import {cssModulesUtils, SortableCollectionView} from 'pageflow/ui';
+import {cssModulesUtils, DropDownButtonView, SortableCollectionView} from 'pageflow/ui';
 
 import {ChapterItemView} from './ChapterItemView';
 import {ExcursionBlankSlateView} from './ExcursionBlankSlateView';
@@ -50,11 +51,16 @@ export const StorylineItemView = Marionette.Layout.extend({
   },
 
   onRender() {
-    this.ui.addChapter.text(I18n.t(
-      this.model.isMain() ?
-      'pageflow_scrolled.editor.storyline_item.add_chapter' :
-      'pageflow_scrolled.editor.storyline_item.add_excursion'
-    ));
+    if (this.options.entry.isFragmentLibrary()) {
+      this.ui.addChapter.replaceWith(this.subview(this.addFragmentButton()).el);
+    }
+    else {
+      this.ui.addChapter.text(I18n.t(
+        this.model.isMain() ?
+        'pageflow_scrolled.editor.storyline_item.add_chapter' :
+        'pageflow_scrolled.editor.storyline_item.add_excursion'
+      ));
+    }
 
     this.sortableCollectionView = new SortableCollectionView({
       el: this.ui.chapters,
@@ -80,5 +86,36 @@ export const StorylineItemView = Marionette.Layout.extend({
         this.sortableCollectionView.disableSorting();
       }
     });
+  },
+
+  addFragmentButton() {
+    const storyline = this.model;
+
+    return new DropDownButtonView({
+      label: I18n.t('pageflow_scrolled.editor.storyline_item.add_fragment'),
+      buttonClassName: styles.addFragment,
+      openOnClick: true,
+      items: new Backbone.Collection([
+        new MenuItem({
+          label: I18n.t('pageflow_scrolled.editor.storyline_item.add_sections_fragment')
+        }, {
+          selected: () => storyline.addChapter()
+        }),
+        new MenuItem({
+          label: I18n.t('pageflow_scrolled.editor.storyline_item.add_content_elements_fragment')
+        }, {
+          selected: () => storyline.addChapter(
+            {configuration: {fragment: {kind: 'contentElements'}}},
+            {success: chapter => chapter.addSection({})}
+          )
+        })
+      ])
+    });
+  }
+});
+
+const MenuItem = Backbone.Model.extend({
+  initialize(attributes, {selected}) {
+    this.selected = selected;
   }
 });
