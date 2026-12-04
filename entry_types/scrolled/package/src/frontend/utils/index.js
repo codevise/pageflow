@@ -5,11 +5,13 @@ import {
   isBlankEditableTextValue,
   presence,
 } from './blank';
+import {editableTextValueToPlainText} from './editableTextValue';
 import {isTranslucentColor} from './isTranslucentColor';
 
 export const utils = {
   capitalize,
   camelize,
+  editableTextValueToPlainText,
   isBlank,
   isBlankEditableTextValue,
   isTranslucentColor,

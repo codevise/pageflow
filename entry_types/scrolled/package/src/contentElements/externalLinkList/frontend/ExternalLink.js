@@ -129,7 +129,6 @@ export function ExternalLink({id, configuration, contentElementId, ...props}) {
   const titlePresent = presentOrEditing('title');
   const descriptionPresent = presentOrEditing('description');
   const cardLinkMode = getCardLinkMode();
-  const descriptionElementId = `external-link-${contentElementId}-${id}-description`;
 
   return (
     <li className={classNames(styles.item,
@@ -151,7 +150,8 @@ export function ExternalLink({id, configuration, contentElementId, ...props}) {
           {cardLinkMode === 'more' &&
            <MoreLink href={href}
                      openInNewTab={openInNewTab}
-                     describedBy={descriptionPresent ? descriptionElementId : undefined} />}
+                     tagline={itemTexts[id]?.tagline}
+                     description={itemTexts[id]?.description || legacyTexts.description} />}
         </div>
       </EditorLinkWrapper>
     </li>
@@ -230,7 +230,7 @@ export function ExternalLink({id, configuration, contentElementId, ...props}) {
                  </TitleLink>
                </Text>}
               {descriptionPresent &&
-               <div className={styles.description} id={descriptionElementId}>
+               <div className={styles.description}>
                  <EditableText value={itemTexts[id]?.description || legacyTexts.description}
                                scaleCategory={`teaserDescription-${scaleCategorySuffix}`}
                                placeholder={t('pageflow_scrolled.inline_editing.type_text')}
@@ -312,18 +312,20 @@ function TitleLink({isEnabled, href, openInNewTab, children}) {
   }
 }
 
-function MoreLink({href, openInNewTab, describedBy}) {
+function MoreLink({href, openInNewTab, tagline, description}) {
   const {t: translateWithEntryLocale} = useI18n();
+
+  const text = [tagline, description]
+    .map(utils.editableTextValueToPlainText)
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <Link href={href}
           openInNewTab={openInNewTab}
-          attributes={{
-            className: styles.moreLink,
-            'aria-describedby': describedBy
-          }}>
+          attributes={{className: styles.moreLink}}>
       <span className={styles.moreLinkLabel}>
-        {translateWithEntryLocale('pageflow_scrolled.public.more')}
+        {text || translateWithEntryLocale('pageflow_scrolled.public.more')}
       </span>
     </Link>
   );
