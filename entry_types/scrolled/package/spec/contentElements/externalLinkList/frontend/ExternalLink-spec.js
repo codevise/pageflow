@@ -433,31 +433,33 @@ describe('ExternalLink', () => {
         .toHaveAttribute('href', 'http://example.com');
     });
 
-    it('references description from More link via aria-describedby', () => {
+    it('names card link after tagline and description', () => {
+      const configuration = {
+        itemLinks: {1: {href: 'http://example.com'}},
+        itemTexts: {
+          1: {
+            tagline: value('Tagline'),
+            description: value('First sentence. Second sentence.')
+          }
+        }
+      };
+
+      renderInEntry(<ExternalLink id={1} configuration={configuration} />);
+
+      expect(screen.getByRole('link',
+                              {name: 'Tagline First sentence. Second sentence.'}))
+        .toHaveAttribute('href', 'http://example.com');
+    });
+
+    it('names card link after description', () => {
       const configuration = {
         itemLinks: {1: {href: 'http://example.com'}},
         itemTexts: {1: {description: value('Some description')}}
       };
 
-      const {container} = renderInEntry(
-        <ExternalLink id={1} configuration={configuration} />
-      );
-
-      const link = screen.getByRole('link', {name: 'More'});
-      const describedById = link.getAttribute('aria-describedby');
-      expect(describedById).toBeTruthy();
-      expect(container.querySelector(`[id="${describedById}"]`))
-        .toHaveTextContent('Some description');
-    });
-
-    it('omits aria-describedby when no description is present', () => {
-      const configuration = {
-        itemLinks: {1: {href: 'http://example.com'}}
-      };
-
       renderInEntry(<ExternalLink id={1} configuration={configuration} />);
 
-      expect(screen.getByRole('link', {name: 'More'}))
+      expect(screen.getByRole('link', {name: 'Some description'}))
         .not.toHaveAttribute('aria-describedby');
     });
 
@@ -481,7 +483,7 @@ describe('ExternalLink', () => {
 
       renderInEntry(<ExternalLink id={1} configuration={configuration} />);
 
-      const cardLink = screen.getByRole('link', {name: 'More'});
+      const cardLink = screen.getByRole('link', {name: 'See here'});
       const innerLink = screen.getByRole('link', {name: 'here'});
       expect(cardLink.contains(innerLink)).toBe(false);
     });
