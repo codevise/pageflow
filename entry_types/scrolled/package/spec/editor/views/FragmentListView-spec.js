@@ -5,7 +5,6 @@ import {FragmentLibrariesCollection} from 'editor/collections/FragmentLibrariesC
 import {EditFragmentDialogView} from 'editor/views/EditFragmentDialogView';
 
 import {renderBackboneView, useFakeTranslations} from 'pageflow/testHelpers';
-import {within} from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom/extend-expect';
 
@@ -240,16 +239,7 @@ describe('FragmentListView', () => {
   });
 
   describe('fragment menu', () => {
-    let menuContainer;
-
-    beforeEach(() => {
-      menuContainer = document.createElement('div');
-      menuContainer.id = 'editor_menu_container';
-      document.body.appendChild(menuContainer);
-    });
-
     afterEach(() => {
-      menuContainer.remove();
       jest.restoreAllMocks();
     });
 
@@ -270,7 +260,7 @@ describe('FragmentListView', () => {
       ]);
 
       await user.click(getByRole('button', {name: 'Actions'}));
-      await user.click(within(menuContainer).getByRole('link', {name: 'Edit...'}));
+      await user.click(getByRole('link', {name: 'Edit...'}));
 
       expect(show).toHaveBeenCalledWith({
         fragment: expect.objectContaining({attributes: expect.objectContaining({title: 'Intro'})}),
