@@ -86,6 +86,7 @@ module Pageflow
         folder: original_entry.folder,
         features_configuration: original_entry.features_configuration,
         perma_id_counter: original_entry.perma_id_counter,
+        fragment_library: original_entry.fragment_library,
 
         skip_draft_creation: true
       }
