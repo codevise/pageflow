@@ -7,7 +7,7 @@ import styles from 'editor/views/CommentsView.module.css';
 
 import {factories, useFakeTranslations, renderBackboneView} from 'pageflow/testHelpers';
 import {useEditorGlobals} from 'support';
-import {fireEvent, within} from '@testing-library/dom';
+import {fireEvent} from '@testing-library/dom';
 import {act} from '@testing-library/react';
 
 function unselectedEntry(createEntry) {
@@ -200,29 +200,12 @@ describe('CommentsView', () => {
   });
 
   describe('display options menu', () => {
-    let menuContainer;
-
-    beforeEach(() => {
-      menuContainer = document.createElement('div');
-      menuContainer.id = 'editor_menu_container';
-      document.body.appendChild(menuContainer);
-    });
-
-    afterEach(() => {
-      menuContainer.remove();
-    });
-
-    function renderMenu(entry) {
-      renderBackboneView(new CommentsView({entry, editor}));
-
-      return within(menuContainer);
-    }
-
     it('checks the menu item of the resolution the filter is set to', () => {
       const entry = setupEntry();
       entry.commentDisplayFilter.set('resolution', 'all');
 
-      const {getByRole} = renderMenu(entry);
+      const view = new CommentsView({entry, editor});
+      const {getByRole} = renderBackboneView(view);
 
       expect(getByRole('link', {name: 'All topics'}).closest('li'))
         .toHaveClass('is_checked');
@@ -233,7 +216,8 @@ describe('CommentsView', () => {
     it('sets the resolution when a menu item is clicked', () => {
       const entry = setupEntry();
 
-      const {getByRole} = renderMenu(entry);
+      const view = new CommentsView({entry, editor});
+      const {getByRole} = renderBackboneView(view);
       fireEvent.click(getByRole('link', {name: 'All topics'}));
 
       expect(entry.commentDisplayFilter.get('resolution')).toEqual('all');
@@ -244,7 +228,8 @@ describe('CommentsView', () => {
     it('checks displaying comments always while the entry does', () => {
       const entry = setupEntry();
 
-      const {getByRole} = renderMenu(entry);
+      const view = new CommentsView({entry, editor});
+      const {getByRole} = renderBackboneView(view);
 
       expect(getByRole('link', {name: 'Always show comments'}).closest('li'))
         .toHaveClass('is_checked');
@@ -253,7 +238,8 @@ describe('CommentsView', () => {
     it('displays comments only for the selection when unchecked', () => {
       const entry = setupEntry();
 
-      const {getByRole} = renderMenu(entry);
+      const view = new CommentsView({entry, editor});
+      const {getByRole} = renderBackboneView(view);
       fireEvent.click(getByRole('link', {name: 'Always show comments'}));
 
       expect(entry.commentDisplayFilter.get('alwaysShowComments')).toBe(false);
@@ -265,7 +251,8 @@ describe('CommentsView', () => {
       const entry = setupEntry();
       entry.commentDisplayFilter.set('alwaysShowComments', false);
 
-      const {getByRole} = renderMenu(entry);
+      const view = new CommentsView({entry, editor});
+      const {getByRole} = renderBackboneView(view);
       fireEvent.click(getByRole('link', {name: 'Always show comments'}));
 
       expect(entry.commentDisplayFilter.get('alwaysShowComments')).toBe(true);
