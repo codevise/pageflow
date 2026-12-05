@@ -127,6 +127,14 @@ module Pageflow
         expect(duplicate.perma_id_counter).to eq(entry.perma_id_counter)
       end
 
+      it 'keeps fragment library entries as fragment libraries' do
+        entry = create(:entry, fragment_library: 'shared')
+
+        duplicate = EntryDuplicate.of(entry).create!
+
+        expect(duplicate.fragment_library).to eq('shared')
+      end
+
       it 'creates a permalink in same directory if original has one' do
         entry = create(
           :entry,
