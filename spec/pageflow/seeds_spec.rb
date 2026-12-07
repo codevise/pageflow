@@ -153,5 +153,77 @@ module Pageflow
         expect(user.accounts).to include(account)
       end
     end
+
+    describe '#comment_thread' do
+      it 'creates thread with first comment on draft' do
+        entry = create(:entry)
+        user = create(:user)
+
+        thread = SeedsDsl.comment_thread(entry:,
+                                         creator: user,
+                                         subject_type: 'ContentElement',
+                                         subject_id: 10,
+                                         body: 'A topic')
+
+        expect(thread.revision).to eq(entry.draft)
+        expect(thread.comments.map(&:body)).to eq(['A topic'])
+        expect(thread.comments.first.creator).to eq(user)
+      end
+
+      it 'backdates thread and first comment' do
+        at = 2.days.ago.change(usec: 0)
+
+        thread = SeedsDsl.comment_thread(entry: create(:entry),
+                                         creator: create(:user),
+                                         subject_type: 'ContentElement',
+                                         subject_id: 10,
+                                         body: 'A topic',
+                                         at:)
+
+        expect(thread.created_at).to eq(at)
+        expect(thread.comments.first.created_at).to eq(at)
+      end
+    end
+
+    describe '#comment_reply' do
+      it 'adds backdated comment to thread' do
+        thread = create(:comment_thread)
+        user = create(:user)
+        at = 1.day.ago.change(usec: 0)
+
+        comment = SeedsDsl.comment_reply(thread, creator: user, body: 'A reply', at:)
+
+        expect(comment.reload).to have_attributes(comment_thread: thread,
+                                                  creator: user,
+                                                  body: 'A reply',
+                                                  created_at: at)
+      end
+    end
+
+    describe '#resolve_comment_thread' do
+      it 'resolves thread at given time' do
+        thread = create(:comment_thread)
+        user = create(:user)
+        at = 1.day.ago.change(usec: 0)
+
+        SeedsDsl.resolve_comment_thread(thread, user:, at:)
+
+        expect(thread.reload).to have_attributes(resolver: user, resolved_at: at)
+      end
+    end
+
+    describe '#mark_comment_thread_read' do
+      it 'records read time for user' do
+        entry = create(:entry)
+        thread = create(:comment_thread, revision: entry.draft)
+        user = create(:user)
+        at = 1.day.ago.change(usec: 0)
+
+        SeedsDsl.mark_comment_thread_read(thread, user:, at:)
+
+        expect(CommentThreadRead.read_at_by_perma_id(entry:, user:))
+          .to eq(thread.perma_id => at)
+      end
+    end
   end
 end

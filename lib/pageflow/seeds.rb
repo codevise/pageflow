@@ -17,6 +17,8 @@ module Pageflow
   #          last_name: 'Doe')
   #   end
   module Seeds
+    include Comments
+
     DEFAULT_USER_PASSWORD = '!Pass123'.freeze
 
     # Create an {Account} with a default {Site} if no account by
