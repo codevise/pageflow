@@ -60,7 +60,7 @@
   animation: none;
 }
 
-.unreadDot {
+.notifyingDot {
   position: absolute;
   top: space(-1);
   right: space(-1);

@@ -1,9 +1,9 @@
 import BackboneEvents from 'backbone-events-standalone';
 import {Model} from 'backbone';
 
-import {watchUnreadComments} from 'review/watchUnreadComments';
+import {watchNotifyingComments} from 'review/watchNotifyingComments';
 
-describe('watchUnreadComments', () => {
+describe('watchNotifyingComments', () => {
   const currentUser = {id: 42, name: 'Alice'};
 
   function fakeSession(state = null) {
@@ -16,6 +16,7 @@ describe('watchUnreadComments', () => {
     return {
       id: 1,
       permaId: 5,
+      notificationLevel: 'all_activity',
       comments: [{
         id: 100, creatorId: 43, createdAt: '2026-08-17T11:00:00.000Z'
       }],
@@ -27,7 +28,7 @@ describe('watchUnreadComments', () => {
     const entry = new Model();
     const session = fakeSession(state);
 
-    watchUnreadComments({entry, session});
+    watchNotifyingComments({entry, session});
 
     return {entry, session};
   }
@@ -35,7 +36,7 @@ describe('watchUnreadComments', () => {
   it('is false before the session has state', () => {
     const {entry} = watch(null);
 
-    expect(entry.get('hasUnreadComments')).toBe(false);
+    expect(entry.get('hasNotifyingComments')).toBe(false);
   });
 
   it('is true while a thread holds unseen comments', () => {
@@ -45,7 +46,7 @@ describe('watchUnreadComments', () => {
       commentThreadReads: {}
     });
 
-    expect(entry.get('hasUnreadComments')).toBe(true);
+    expect(entry.get('hasNotifyingComments')).toBe(true);
   });
 
   it('is false once every comment has been read', () => {
@@ -55,7 +56,7 @@ describe('watchUnreadComments', () => {
       commentThreadReads: {5: '2026-08-17T12:00:00.000Z'}
     });
 
-    expect(entry.get('hasUnreadComments')).toBe(false);
+    expect(entry.get('hasNotifyingComments')).toBe(false);
   });
 
   it('is true while a resolution by someone else is unseen', () => {
@@ -68,7 +69,33 @@ describe('watchUnreadComments', () => {
       commentThreadReads: {5: '2026-08-17T12:00:00.000Z'}
     });
 
-    expect(entry.get('hasUnreadComments')).toBe(true);
+    expect(entry.get('hasNotifyingComments')).toBe(true);
+  });
+
+  it('is false while unseen activity does not notify', () => {
+    const {entry} = watch({
+      currentUser,
+      commentThreads: [thread({notificationLevel: 'participating_threads'})],
+      commentThreadReads: {}
+    });
+
+    expect(entry.get('hasNotifyingComments')).toBe(false);
+  });
+
+  it('is true for unseen replies in a thread the user took part in', () => {
+    const {entry} = watch({
+      currentUser,
+      commentThreads: [thread({
+        notificationLevel: 'participating_threads',
+        comments: [
+          {id: 100, creatorId: currentUser.id, createdAt: '2026-08-17T11:00:00.000Z'},
+          {id: 101, creatorId: 43, createdAt: '2026-08-17T12:00:00.000Z'}
+        ]
+      })],
+      commentThreadReads: {}
+    });
+
+    expect(entry.get('hasNotifyingComments')).toBe(true);
   });
 
   it('is false for own comments', () => {
@@ -80,7 +107,7 @@ describe('watchUnreadComments', () => {
       commentThreadReads: {}
     });
 
-    expect(entry.get('hasUnreadComments')).toBe(false);
+    expect(entry.get('hasNotifyingComments')).toBe(false);
   });
 
   it('follows threads arriving with a fetch', () => {
@@ -93,7 +120,7 @@ describe('watchUnreadComments', () => {
     };
     session.trigger('reset', session.state);
 
-    expect(entry.get('hasUnreadComments')).toBe(true);
+    expect(entry.get('hasNotifyingComments')).toBe(true);
   });
 
   it('follows threads being read', () => {
@@ -109,7 +136,7 @@ describe('watchUnreadComments', () => {
     };
     session.trigger('change:reads', session.state.commentThreadReads);
 
-    expect(entry.get('hasUnreadComments')).toBe(false);
+    expect(entry.get('hasNotifyingComments')).toBe(false);
   });
 
   it('follows replies being added', () => {
@@ -128,6 +155,6 @@ describe('watchUnreadComments', () => {
     session.state = {...session.state, commentThreads: [updatedThread]};
     session.trigger('change:thread', updatedThread);
 
-    expect(entry.get('hasUnreadComments')).toBe(true);
+    expect(entry.get('hasNotifyingComments')).toBe(true);
   });
 });

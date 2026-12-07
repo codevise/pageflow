@@ -1,38 +1,89 @@
-import React, {useState} from 'react';
+import React, {useCallback, useState} from 'react';
 
 import {useI18n, useLocale} from 'pageflow-scrolled/frontend';
 import {Thread} from './Thread';
 import {CommentThreadReadsSnapshot} from './commentThreadReadsSnapshot';
 import {useActivityEntries} from './activityEntries';
+import {useCurrentUser} from './ReviewStateProvider';
 import {formatDate} from './formatDate';
+import {getLocalStorage} from './localStorage';
 import {postUpdateThreadMessage} from './postMessage';
 
+import RemoveIcon from './images/remove.svg';
 import styles from './ActivityList.module.css';
 
-export function ActivityList({onEntryClick, highlightedThreadId, pageSize = 30}) {
+const filtersStorageKey = 'pageflow.scrolled.activityFilters';
+
+const filters = [
+  {name: 'new', matches: entry => entry.unreadCount > 0},
+  {name: 'participating', matches: (entry, {currentUser}) => participatedIn(entry.thread, currentUser)}
+];
+
+export function ActivityList({
+  onEntryClick, highlightedThreadId, pageSize = 30, children = defaultLayout
+}) {
   return (
     <CommentThreadReadsSnapshot>
       <Entries onEntryClick={onEntryClick}
                highlightedThreadId={highlightedThreadId}
-               pageSize={pageSize} />
+               pageSize={pageSize}
+               layout={children} />
     </CommentThreadReadsSnapshot>
   );
 }
 
-// The entries have to be read inside the snapshot for the freeze to apply.
-function Entries({onEntryClick, highlightedThreadId, pageSize}) {
-  const {t} = useI18n({locale: 'ui'});
-  const entries = useActivityEntries();
-  const [pages, setPages] = useState(1);
+function defaultLayout({list, filter}) {
+  return (
+    <>
+      {filter && <div className={styles.filter}>{filter}</div>}
+      {list}
+    </>
+  );
+}
 
-  if (!entries.length) {
-    return (
-      <p className={styles.blankSlate}>
-        {t('pageflow_scrolled.review.activity.no_activity_yet')}
-      </p>
-    );
+// The entries have to be read inside the snapshot for the freeze to apply.
+function Entries({onEntryClick, highlightedThreadId, pageSize, layout}) {
+  const {t} = useI18n({locale: 'ui'});
+  const allEntries = useActivityEntries();
+  const currentUser = useCurrentUser();
+  const [storedFilterNames, setStoredFilterNames] = useStoredFilterNames();
+
+  if (!allEntries.length) {
+    return layout({
+      list: <BlankSlate text={t('pageflow_scrolled.review.activity.no_activity_yet')} />,
+      filter: null
+    });
   }
 
+  const context = {currentUser};
+  const availableFilters = filters.filter(filter =>
+    allEntries.some(entry => filter.matches(entry, context))
+  );
+  const activeFilters = availableFilters.filter(filter =>
+    storedFilterNames.includes(filter.name)
+  );
+
+  const entries = allEntries.filter(entry =>
+    activeFilters.every(filter => filter.matches(entry, context))
+  );
+
+  return layout({
+    filter: <FilterPills availableFilters={availableFilters}
+                         activeFilters={activeFilters}
+                         storedFilterNames={storedFilterNames}
+                         onChange={setStoredFilterNames} />,
+    list: entries.length ?
+          <EntryList entries={entries}
+                     pageSize={pageSize}
+                     highlightedThreadId={highlightedThreadId}
+                     onEntryClick={onEntryClick} /> :
+          <BlankSlate text={t('pageflow_scrolled.review.activity.no_matching_activity')} />
+  });
+}
+
+function EntryList({entries, pageSize, highlightedThreadId, onEntryClick}) {
+  const {t} = useI18n({locale: 'ui'});
+  const [pages, setPages] = useState(1);
   const shown = entries.slice(0, pages * pageSize);
 
   return (
@@ -56,6 +107,71 @@ function Entries({onEntryClick, highlightedThreadId, pageSize}) {
         </button>}
     </div>
   );
+}
+
+function useStoredFilterNames() {
+  const [filterNames, setFilterNames] = useState(readFilterNames);
+
+  const store = useCallback(names => {
+    setFilterNames(names);
+
+    const storage = getLocalStorage();
+
+    if (storage) {
+      storage[filtersStorageKey] = names.join(',');
+    }
+  }, []);
+
+  return [filterNames, store];
+}
+
+function readFilterNames() {
+  return (getLocalStorage()?.[filtersStorageKey] || '').split(',').filter(Boolean);
+}
+
+function participatedIn(thread, currentUser) {
+  return !!currentUser &&
+         thread.comments.some(comment => comment.creatorId === currentUser.id);
+}
+
+function FilterPills({availableFilters, activeFilters, storedFilterNames, onChange}) {
+  const {t} = useI18n({locale: 'ui'});
+
+  function toggle(name) {
+    onChange(storedFilterNames.includes(name) ?
+             storedFilterNames.filter(storedName => storedName !== name) :
+             [...storedFilterNames, name]);
+  }
+
+  return (
+    <div className={styles.pills}
+         role="group"
+         aria-label={t('pageflow_scrolled.review.activity.filters.label')}>
+      {filters.map(filter => {
+        const available = availableFilters.includes(filter);
+        const active = activeFilters.includes(filter);
+
+        return (
+          <button key={filter.name}
+                  type="button"
+                  className={styles.pill}
+                  disabled={!available}
+                  title={available ?
+                         undefined :
+                         t(`pageflow_scrolled.review.activity.filters.unavailable.${filter.name}`)}
+                  aria-pressed={active}
+                  onClick={() => toggle(filter.name)}>
+            {t(`pageflow_scrolled.review.activity.filters.${filter.name}`)}
+            {active && <RemoveIcon className={styles.removeIcon} aria-hidden="true" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function BlankSlate({text}) {
+  return <p className={styles.blankSlate}>{text}</p>;
 }
 
 function Entry({entry, day, highlighted, onClick}) {

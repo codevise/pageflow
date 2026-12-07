@@ -26,7 +26,7 @@ describe('unread comments on the collapsed toolbar', () => {
         currentUser,
         commentThreads: [
           {id: 1, permaId: 7, subjectType: 'ContentElement', subjectId: 1, comments,
-           ...threadAttributes}
+           notificationLevel: 'all_activity', ...threadAttributes}
         ],
         commentThreadReads: {}
       }
@@ -45,14 +45,14 @@ describe('unread comments on the collapsed toolbar', () => {
     };
   }
 
-  function unreadDot(entry) {
-    return entry.getShowCommentsButton().querySelector(`.${toolbarStyles.unreadDot}`);
+  function notifyingDot(entry) {
+    return entry.getShowCommentsButton().querySelector(`.${toolbarStyles.notifyingDot}`);
   }
 
   it('marks the show button while comments are unseen', () => {
     const entry = renderCollapsedEntry({comments: [comment()]});
 
-    expect(unreadDot(entry)).not.toBeNull();
+    expect(notifyingDot(entry)).not.toBeNull();
   });
 
   // Counted the way the activity feed counts, so that the toolbar's two
@@ -74,7 +74,18 @@ describe('unread comments on the collapsed toolbar', () => {
       resolverName: 'Bob'
     });
 
-    expect(unreadDot(entry)).not.toBeNull();
+    expect(notifyingDot(entry)).not.toBeNull();
+  });
+
+  it('names but does not mark unseen activity that does not notify', () => {
+    const entry = renderCollapsedEntry({
+      comments: [comment()],
+      notificationLevel: 'participating_threads'
+    });
+
+    expect(notifyingDot(entry)).toBeNull();
+    expect(entry.getShowCommentsButton())
+      .toHaveAttribute('aria-label', 'Show comments (1 topic with new activity)');
   });
 
   it('leaves the show button unmarked without unseen comments', () => {
@@ -82,7 +93,7 @@ describe('unread comments on the collapsed toolbar', () => {
       comments: [comment({creatorId: currentUser.id, creatorName: 'Alice'})]
     });
 
-    expect(unreadDot(entry)).toBeNull();
+    expect(notifyingDot(entry)).toBeNull();
     expect(entry.getShowCommentsButton())
       .toHaveAttribute('aria-label', 'Show comments');
   });

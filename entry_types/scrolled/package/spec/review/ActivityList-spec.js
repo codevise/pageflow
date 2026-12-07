@@ -42,6 +42,13 @@ describe('ActivityList', () => {
   useFakeTranslations({
     'pageflow_scrolled.review.activity.no_activity_yet': 'No activity yet',
     'pageflow_scrolled.review.activity.show_more': 'Show more',
+    'pageflow_scrolled.review.activity.filters.label': 'Filter activity',
+    'pageflow_scrolled.review.activity.filters.new': 'New',
+    'pageflow_scrolled.review.activity.filters.participating': 'Participating',
+    'pageflow_scrolled.review.activity.filters.unavailable.new': 'No new activity',
+    'pageflow_scrolled.review.activity.filters.unavailable.participating':
+      'No threads with own comments yet',
+    'pageflow_scrolled.review.activity.no_matching_activity': 'No matching activity',
     'pageflow_scrolled.review.activity.summary.topic': 'topic started',
     'pageflow_scrolled.review.activity.summary.reply_count.one': '1 reply',
     'pageflow_scrolled.review.activity.summary.reply_count.other': '%{count} replies',
@@ -420,6 +427,195 @@ describe('ActivityList', () => {
 
       expect(queryByText('Unseen reply')).toBeNull();
       expect(getByText('1 more')).toBeInTheDocument();
+    });
+  });
+
+  describe('filters', () => {
+    const seenThread = thread({
+      id: 1,
+      permaId: 5,
+      comments: [comment({id: 100, body: 'Seen topic', createdAt: '2026-08-17T09:00:00.000Z'})]
+    });
+
+    const unseenThread = thread({
+      id: 2,
+      permaId: 6,
+      comments: [comment({id: 200, body: 'Unseen topic', createdAt: '2026-08-17T08:00:00.000Z'})]
+    });
+
+    const participatedThread = thread({
+      id: 3,
+      permaId: 7,
+      comments: [
+        comment({id: 300, body: 'Participated topic', createdAt: '2026-08-17T07:00:00.000Z'}),
+        comment({id: 301, creatorId: currentUser.id, body: 'My reply',
+                 createdAt: '2026-08-17T07:30:00.000Z'})
+      ]
+    });
+
+    const reads = {5: '2026-08-18T12:00:00.000Z', 7: '2026-08-18T12:00:00.000Z'};
+
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
+
+    function renderWithThreads(threads, ui = <ActivityList />) {
+      return renderActivityList(ui, {commentThreads: threads, commentThreadReads: reads});
+    }
+
+    it('lists all entries by default', () => {
+      const {getByText, getByRole} = renderWithThreads([seenThread, unseenThread]);
+
+      expect(getByRole('button', {name: 'New'})).toHaveAttribute('aria-pressed', 'false');
+      expect(getByText('Seen topic')).toBeInTheDocument();
+      expect(getByText('Unseen topic')).toBeInTheDocument();
+    });
+
+    it('groups the filters', () => {
+      const {getByRole} = renderWithThreads([seenThread, unseenThread]);
+
+      expect(getByRole('group', {name: 'Filter activity'}))
+        .toContainElement(getByRole('button', {name: 'New'}));
+    });
+
+    it('hides seen entries with new filter', async () => {
+      const user = userEvent.setup();
+      const {getByText, getByRole, queryByText} = renderWithThreads([seenThread, unseenThread]);
+
+      await user.click(getByRole('button', {name: 'New'}));
+
+      expect(getByRole('button', {name: 'New'})).toHaveAttribute('aria-pressed', 'true');
+      expect(queryByText('Seen topic')).toBeNull();
+      expect(getByText('Unseen topic')).toBeInTheDocument();
+    });
+
+    it('marks active filters as removable', async () => {
+      const user = userEvent.setup();
+      const {getByRole} = renderWithThreads([seenThread, unseenThread]);
+
+      expect(getByRole('button', {name: 'New'}).querySelector(`.${styles.removeIcon}`))
+        .toBeNull();
+
+      await user.click(getByRole('button', {name: 'New'}));
+
+      expect(getByRole('button', {name: 'New'}).querySelector(`.${styles.removeIcon}`))
+        .not.toBeNull();
+    });
+
+    it('lists seen entries again once new filter is turned off', async () => {
+      const user = userEvent.setup();
+      const {getByText, getByRole} = renderWithThreads([seenThread, unseenThread]);
+
+      await user.click(getByRole('button', {name: 'New'}));
+      await user.click(getByRole('button', {name: 'New'}));
+
+      expect(getByText('Seen topic')).toBeInTheDocument();
+    });
+
+    it('lists only threads the user took part in with participating filter', async () => {
+      const user = userEvent.setup();
+      const {getByText, getByRole, queryByText} =
+        renderWithThreads([seenThread, participatedThread]);
+
+      await user.click(getByRole('button', {name: 'Participating'}));
+
+      expect(queryByText('Seen topic')).toBeNull();
+      expect(getByText('Participated topic')).toBeInTheDocument();
+    });
+
+    it('combines filters', async () => {
+      const user = userEvent.setup();
+      const participatedUnseenThread = thread({
+        ...participatedThread,
+        comments: [
+          ...participatedThread.comments,
+          comment({id: 302, body: 'Unseen reply', createdAt: '2026-08-19T07:30:00.000Z'})
+        ]
+      });
+      const {getByText, getByRole, queryByText} =
+        renderWithThreads([seenThread, unseenThread, participatedUnseenThread]);
+
+      await user.click(getByRole('button', {name: 'New'}));
+      await user.click(getByRole('button', {name: 'Participating'}));
+
+      expect(queryByText('Seen topic')).toBeNull();
+      expect(queryByText('Unseen topic')).toBeNull();
+      expect(getByText('Participated topic')).toBeInTheDocument();
+    });
+
+    it('says so when no entry matches the combined filters', async () => {
+      const user = userEvent.setup();
+      const {getByText, getByRole} = renderWithThreads([unseenThread, participatedThread]);
+
+      await user.click(getByRole('button', {name: 'New'}));
+      await user.click(getByRole('button', {name: 'Participating'}));
+
+      expect(getByText('No matching activity')).toBeInTheDocument();
+    });
+
+    it('disables new filter once everything has been seen', () => {
+      const {getByText} = renderWithThreads([seenThread]);
+
+      expect(getByText('New', {selector: 'button'})).toBeDisabled();
+      expect(getByText('New', {selector: 'button'})).toHaveAttribute('title', 'No new activity');
+    });
+
+    it('disables participating filter before the user took part in a thread', () => {
+      const {getByText} = renderWithThreads([seenThread, unseenThread]);
+
+      expect(getByText('Participating', {selector: 'button'})).toBeDisabled();
+      expect(getByText('Participating', {selector: 'button'}))
+        .toHaveAttribute('title', 'No threads with own comments yet');
+    });
+
+    it('enables filters that apply', () => {
+      const {getByRole} = renderWithThreads([unseenThread, participatedThread]);
+
+      expect(getByRole('button', {name: 'New'})).toBeEnabled();
+      expect(getByRole('button', {name: 'Participating'})).toBeEnabled();
+    });
+
+    it('keeps filters when the list is rendered again', async () => {
+      const user = userEvent.setup();
+      const first = renderWithThreads([seenThread, unseenThread]);
+
+      await user.click(first.getByRole('button', {name: 'New'}));
+      first.unmount();
+
+      const {getByRole, queryByText} = renderWithThreads([seenThread, unseenThread]);
+
+      expect(getByRole('button', {name: 'New'})).toHaveAttribute('aria-pressed', 'true');
+      expect(queryByText('Seen topic')).toBeNull();
+    });
+
+    it('ignores kept filters that do not apply', async () => {
+      const user = userEvent.setup();
+      const first = renderWithThreads([seenThread, unseenThread]);
+
+      await user.click(first.getByRole('button', {name: 'New'}));
+      first.unmount();
+
+      const {getByText} = renderWithThreads([seenThread]);
+
+      expect(getByText('Seen topic')).toBeInTheDocument();
+      expect(getByText('New', {selector: 'button'})).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('lets a layout place the filters apart from the entries', () => {
+      const {getByRole, getByTestId} = renderWithThreads(
+        [seenThread, unseenThread],
+        <ActivityList>
+          {({list, filter}) =>
+            <>
+              <div data-testid="list">{list}</div>
+              <div data-testid="footer">{filter}</div>
+            </>}
+        </ActivityList>
+      );
+
+      expect(getByTestId('footer')).toContainElement(getByRole('button', {name: 'New'}));
+      expect(getByTestId('list')).toHaveTextContent('Unseen topic');
+      expect(getByTestId('list')).not.toContainElement(getByRole('button', {name: 'New'}));
     });
   });
 

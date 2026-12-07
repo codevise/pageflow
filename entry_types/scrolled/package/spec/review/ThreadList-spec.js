@@ -13,6 +13,7 @@ import {
 import {review} from 'review/api';
 import {ScrollHighlightedThreadIntoViewProvider} from 'review/scrollHighlightedThreadIntoView';
 import {renderWithReviewState} from 'support/renderWithReviewState';
+import threadStyles from 'review/Thread.module.css';
 
 const seed = {
   sections: [{id: 1, permaId: 1}],
@@ -356,6 +357,33 @@ describe('ThreadList', () => {
         await new Promise(resolve => setTimeout(resolve, 0));
       });
     }
+
+    it('marks a lone unread thread', () => {
+      const {container} = renderThreadList(
+        <ThreadList subjectType="ContentElement" subjectId={10} />,
+        {currentUser, commentThreads: [commentThreads[0]], commentThreadReads: {}}
+      );
+
+      expect(container.querySelector(`.${threadStyles.notifyingDot}`)).not.toBeNull();
+    });
+
+    it('supports leaving out the marker of a lone thread', () => {
+      const {container} = renderThreadList(
+        <ThreadList subjectType="ContentElement" subjectId={10} hideUnreadMarkerOfOnlyThread />,
+        {currentUser, commentThreads: [commentThreads[0]], commentThreadReads: {}}
+      );
+
+      expect(container.querySelector(`.${threadStyles.notifyingDot}`)).toBeNull();
+    });
+
+    it('marks threads of a list with several threads despite hiding lone markers', () => {
+      const {container} = renderThreadList(
+        <ThreadList subjectType="ContentElement" subjectId={10} hideUnreadMarkerOfOnlyThread />,
+        {currentUser, commentThreads, commentThreadReads: {}}
+      );
+
+      expect(container.querySelectorAll(`.${threadStyles.notifyingDot}`)).toHaveLength(2);
+    });
 
     it('holds a thread marked while the list stays as it is', async () => {
       const {queryAllByLabelText} = renderThreadList(
