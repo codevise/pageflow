@@ -279,7 +279,7 @@ describe('CommentsView', () => {
 
     it('points at unseen comments while the entry holds some', () => {
       const entry = setupEntry();
-      entry.set('hasUnreadComments', true);
+      entry.set('hasNotifyingComments', true);
 
       const view = new CommentsView({entry, editor});
       const {getByRole} = renderBackboneView(view);
@@ -298,18 +298,18 @@ describe('CommentsView', () => {
         .not.toHaveClass(styles.indicator);
     });
 
-    it('follows entry.hasUnreadComments while it changes', () => {
+    it('follows entry.hasNotifyingComments while it changes', () => {
       const entry = setupEntry();
 
       const view = new CommentsView({entry, editor});
       const {getByRole} = renderBackboneView(view);
 
-      act(() => { entry.set('hasUnreadComments', true); });
+      act(() => { entry.set('hasNotifyingComments', true); });
 
       expect(getByRole('button', {name: 'Latest activity'}))
         .toHaveClass(styles.indicator);
 
-      act(() => { entry.set('hasUnreadComments', false); });
+      act(() => { entry.set('hasNotifyingComments', false); });
 
       expect(getByRole('button', {name: 'Latest activity'}))
         .not.toHaveClass(styles.indicator);

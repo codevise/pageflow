@@ -6,9 +6,7 @@ export function useThreadsNotify(threads) {
   const currentUser = useCurrentUser();
 
   return useMemo(
-    () => !!currentUser && threads.some(
-      thread => notifies(thread.notificationLevel, participatedIn(thread, currentUser))
-    ),
+    () => threads.some(thread => threadNotifies(thread, currentUser)),
     [threads, currentUser]
   );
 }
@@ -19,10 +17,14 @@ export function useThreadNotifies(thread) {
   const currentUser = useCurrentUser();
 
   return useMemo(
-    () => !!currentUser && notifies(thread.notificationLevel,
-                                    participatedIn(thread, currentUser)),
+    () => threadNotifies(thread, currentUser),
     [thread, currentUser]
   );
+}
+
+export function threadNotifies(thread, currentUser) {
+  return !!currentUser && notifies(thread.notificationLevel,
+                                   participatedIn(thread, currentUser));
 }
 
 // Kept in sync with Pageflow::CommentNotificationLevel.notifies?, which

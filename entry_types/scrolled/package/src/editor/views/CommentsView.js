@@ -38,7 +38,7 @@ export const CommentsView = Marionette.ItemView.extend({
                   'change:selectedCommentsSubject',
                   this._updateNewThreadButton);
     this.listenTo(this.options.entry,
-                  'change:hasUnreadComments',
+                  'change:hasNotifyingComments',
                   this._updateActivityButton);
   },
 
@@ -114,7 +114,7 @@ export const CommentsView = Marionette.ItemView.extend({
   _updateActivityButton: function() {
     this.$(cssModulesUtils.selector(styles, 'activityButton'))
       .toggleClass(styles.indicator,
-                   !!this.options.entry.get('hasUnreadComments'));
+                   !!this.options.entry.get('hasNotifyingComments'));
   }
 });
 

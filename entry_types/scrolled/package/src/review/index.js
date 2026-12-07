@@ -10,7 +10,7 @@ export {
   useStoredCommentDisplayFilter
 } from './CommentDisplayFilterProvider';
 export {ReviewMessageHandler} from './ReviewMessageHandler';
-export {watchUnreadComments} from './watchUnreadComments';
+export {watchNotifyingComments} from './watchNotifyingComments';
 export {useUnreadActivitySummary} from './unreadActivity';
 export {ThreadsBadge} from './ThreadsBadge';
 export {Badge} from './Badge';

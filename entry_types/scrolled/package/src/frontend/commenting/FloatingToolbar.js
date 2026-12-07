@@ -2,7 +2,8 @@ import React, {useEffect} from 'react';
 import classNames from 'classnames';
 
 import {
-  useCommentDisplayFilter, useLocatedCommentThreads, useUnreadThreadCount
+  useCommentDisplayFilter, useLocatedCommentThreads, useUnreadActivitySummary,
+  useUnreadThreadCount
 } from 'pageflow-scrolled/review';
 import {useI18n} from '../i18n';
 import {useAddCommentMode} from './AddCommentModeProvider';
@@ -67,9 +68,10 @@ function ShowCommentsButton() {
   const {toggle} = useCommentingVisibility();
 
   const unreadCount = useUnreadThreadCount();
-  const unread = unreadCount > 0;
+  const {threads} = useLocatedCommentThreads();
+  const {notifying} = useUnreadActivitySummary(threads);
 
-  const label = unread ?
+  const label = unreadCount > 0 ?
                 t('pageflow_scrolled.review.show_comments_with_unread',
                   {count: unreadCount}) :
                 t('pageflow_scrolled.review.show_comments');
@@ -80,7 +82,7 @@ function ShowCommentsButton() {
             aria-label={label}
             title={label}>
       <ShowCommentsIcon className={styles.toggleIcon} />
-      {unread && <span className={styles.unreadDot} />}
+      {notifying && <span className={styles.notifyingDot} />}
     </button>
   );
 }
