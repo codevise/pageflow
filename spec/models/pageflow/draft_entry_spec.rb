@@ -251,6 +251,19 @@ module Pageflow
         expect(other_revision).to have(1).image_file
       end
 
+      it 'keeps file used by other revisions' do
+        entry = create(:entry)
+        other_revision = create(:revision, :published, entry:)
+        image_file = create(:image_file)
+        other_revision.image_files << image_file
+        entry.draft.image_files << image_file
+        draft_entry = DraftEntry.new(entry)
+
+        expect {
+          draft_entry.remove_file(image_file)
+        }.not_to(change { ImageFile.count })
+      end
+
       it 'removes usages of nested files in draft' do
         entry = create(:entry)
         video_file = create(:video_file, used_in: entry.draft)
