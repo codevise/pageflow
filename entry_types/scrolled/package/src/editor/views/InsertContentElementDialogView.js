@@ -179,6 +179,7 @@ const FragmentsView = Marionette.ItemView.extend({
         libraries,
         kind: 'contentElements',
         listClassName: styles.fragments,
+        pillsClassName: styles.fragmentPills,
         blankSlateText: t('fragments_blank_slate'),
         itemViewConstructor: FragmentCardView,
         itemViewOptions: {

@@ -131,6 +131,11 @@
   --ui-on-surface-color-lighter: var(--ui-on-primary-color-lighter);
 }
 
+.fragmentPills {
+  --ui-primary-color: var(--ui-on-surface-color);
+  --ui-on-primary-color: var(--ui-surface-color);
+}
+
 .withTabs .categoryName {
   border-bottom: 0;
   padding-bottom: 0;
