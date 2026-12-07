@@ -120,7 +120,8 @@ function OpenThreadList({
                     highlightedThreadId={highlightedThreadId}
                     expandResolved={expandResolved}
                     showNewForm={showNewForm}
-                    hideNewTopicButton={hideNewTopicButton} />
+                    hideNewTopicButton={hideNewTopicButton}
+                    hideUnreadMarkerOfOnlyThread />
       </div>
     </FloatingPortal>
   );

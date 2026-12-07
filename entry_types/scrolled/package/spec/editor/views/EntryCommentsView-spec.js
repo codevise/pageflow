@@ -7,6 +7,7 @@ import {review} from 'pageflow-scrolled/review';
 
 import {EntryCommentsView} from 'editor/views/EntryCommentsView';
 import styles from 'editor/views/EntryCommentsView.module.css';
+import threadStyles from 'review/Thread.module.css';
 
 import {factories, useFakeTranslations, renderBackboneView} from 'pageflow/testHelpers';
 import {useEditorGlobals} from 'support';
@@ -93,6 +94,30 @@ describe('EntryCommentsView', () => {
 
       expect(markReadMessages(postMessage)).toHaveLength(1);
     });
+  });
+
+  it('marks a lone unread thread', () => {
+    const entry = createEntry({
+      chapters: [
+        {id: 1, permaId: 10, storylineId: 1000, position: 0, configuration: {title: 'Intro'}}
+      ],
+      sections: [{id: 1, permaId: 100, chapterId: 1, position: 0}],
+      contentElements: [{id: 1, permaId: 1000, sectionId: 1, typeName: 'image'}]
+    });
+    entry.reviewSession = factories.reviewSession({
+      currentUser: {id: 42, name: 'Alice'},
+      commentThreads: [{
+        id: 1, permaId: 5, subjectType: 'ContentElement', subjectId: 1000,
+        notificationLevel: 'all_activity',
+        comments: [{id: 100, body: 'A comment', creatorId: 43, creatorName: 'Bob',
+                    createdAt: '2026-08-17T11:00:00.000Z'}]
+      }]
+    });
+
+    const view = new EntryCommentsView({entry, editor});
+    renderBackboneView(view);
+
+    expect(view.el.querySelector(`.${threadStyles.notifyingDot}`)).not.toBeNull();
   });
 
   it('keeps replies of a lone thread collapsed', () => {

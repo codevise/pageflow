@@ -13,7 +13,7 @@ import ChevronIcon from './images/chevron.svg';
 import NewTopicIcon from './images/newTopic.svg';
 import styles from './ThreadList.module.css';
 
-export function ThreadList({subjectType, subjectId, subjectRange, filter, resolution, highlightedThreadId, onThreadClick, restrictInteractionsToHighlighted, showNewForm: showNewFormProp, hideNewTopicButton, reversed, expandResolved, startCollapsed, markReadWhenHighlighted}) {
+export function ThreadList({subjectType, subjectId, subjectRange, filter, resolution, highlightedThreadId, onThreadClick, restrictInteractionsToHighlighted, showNewForm: showNewFormProp, hideNewTopicButton, reversed, expandResolved, startCollapsed, markReadWhenHighlighted, hideUnreadMarkerOfOnlyThread}) {
   const {t} = useI18n({locale: 'ui'});
 
   const pickedThreadId = Array.isArray(highlightedThreadId) ? null : highlightedThreadId;
@@ -79,7 +79,7 @@ export function ThreadList({subjectType, subjectId, subjectRange, filter, resolu
           <Thread key={thread.id}
                   thread={thread}
                   collapsed={expandedThreadId !== thread.id}
-                  showUnreadMarker={activeThreads.length > 1}
+                  showUnreadMarker={!hideUnreadMarkerOfOnlyThread || activeThreads.length > 1}
                   onToggle={() => toggleThread(thread.id)}
                   onReply={() => setExpandedThreadId(thread.id)}
                   markReadWhenHighlighted={markReadWhenHighlighted}
@@ -102,7 +102,7 @@ export function ThreadList({subjectType, subjectId, subjectRange, filter, resolu
               <Thread key={thread.id}
                       thread={thread}
                       collapsed={expandedThreadId !== thread.id}
-                      showUnreadMarker={resolvedThreads.length > 1}
+                      showUnreadMarker={!hideUnreadMarkerOfOnlyThread || resolvedThreads.length > 1}
                       onToggle={() => toggleThread(thread.id)}
                       onReply={() => setExpandedThreadId(thread.id)}
                       markReadWhenHighlighted={markReadWhenHighlighted}

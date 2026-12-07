@@ -5,6 +5,7 @@ import {useFakeTranslations} from 'pageflow/testHelpers';
 import {postReviewStateReadsChangeMessage} from 'review/postMessage';
 
 import {renderEntry, useCommentingPageObjects} from 'support/pageObjects/commenting';
+import threadStyles from 'review/Thread.module.css';
 
 describe('unread badges', () => {
   useCommentingPageObjects();
@@ -25,6 +26,7 @@ describe('unread badges', () => {
         commentThreads: [
           {
             id: 1, permaId: 7, subjectType: 'ContentElement', subjectId: 1,
+            notificationLevel: 'all_activity',
             comments: [{
               id: 10, body: 'Nice work', creatorName: 'Bob', creatorId: 2,
               createdAt: '2026-08-17T11:00:00.000Z'
@@ -59,5 +61,14 @@ describe('unread badges', () => {
 
     expect(entry.getByText('Nice work')).toBeInTheDocument();
     expect(entry.queryAllUnreadCommentBadges()).toEqual([]);
+  });
+
+  it('leaves the marker out of the lone thread its badge opens', () => {
+    const entry = renderEntryWithUnreadThread();
+
+    fireEvent.click(entry.getAllCommentBadges()[0]);
+
+    expect(entry.getByText('Nice work')).toBeInTheDocument();
+    expect(document.querySelector(`.${threadStyles.notifyingDot}`)).toBeNull();
   });
 });
