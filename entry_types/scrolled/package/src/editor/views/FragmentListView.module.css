@@ -25,9 +25,19 @@
 }
 
 .pill[aria-pressed="true"] {
-  border-color: var(--ui-on-surface-color);
-  background-color: var(--ui-on-surface-color);
-  color: var(--ui-surface-color);
+  border-color: var(--ui-primary-color);
+  background-color: var(--ui-primary-color);
+  color: var(--ui-on-primary-color);
+}
+
+.remove {
+  display: none;
+  margin-left: space(1);
+  font-size: 0.75em;
+}
+
+.pill[aria-pressed="true"] .remove {
+  display: inline;
 }
 
 .heading {

@@ -10,7 +10,6 @@ import '@testing-library/jest-dom/extend-expect';
 
 describe('FragmentListView', () => {
   useFakeTranslations({
-    'pageflow_scrolled.editor.fragment_list.all': 'All',
     'pageflow_scrolled.editor.fragment_list.uncategorized': 'Uncategorized',
     'pageflow_scrolled.editor.fragment_list.libraries': 'Libraries',
     'pageflow_scrolled.editor.fragment_list.actions': 'Actions',
@@ -139,7 +138,7 @@ describe('FragmentListView', () => {
     expect(queryByRole('group', {name: 'Libraries'})).toBeNull();
   });
 
-  it('renders pill for all and for each library with fragments of kind', () => {
+  it('renders pill for each library with fragments of kind', () => {
     const {getByRole} = renderList([
       library(1, 'Shared', [['Intro']]),
       library(2, 'Elements', [['Quote', {kind: 'contentElements'}]]),
@@ -148,8 +147,17 @@ describe('FragmentListView', () => {
 
     const pills = getByRole('group', {name: 'Libraries'}).querySelectorAll('button');
 
-    expect([...pills].map(pill => pill.textContent)).toEqual(['All', 'Shared', 'Election']);
-    expect(pills[0]).toHaveAttribute('aria-pressed', 'true');
+    expect([...pills].map(pill => pill.textContent)).toEqual(['Shared', 'Election']);
+    expect([...pills].map(pill => pill.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
+  });
+
+  it('supports pills class name', () => {
+    const {getByRole} = renderList([
+      library(1, 'Shared', [['Intro']]),
+      library(3, 'Election', [['Results']])
+    ], {pillsClassName: 'custom'});
+
+    expect(getByRole('group', {name: 'Libraries'})).toHaveClass('custom');
   });
 
   it('filters fragments by library when pill is clicked', async () => {
@@ -163,7 +171,51 @@ describe('FragmentListView', () => {
 
     expect(cardTexts(container)).toEqual(['Results']);
     expect(getByRole('button', {name: 'Election'})).toHaveAttribute('aria-pressed', 'true');
-    expect(getByRole('button', {name: 'All'})).toHaveAttribute('aria-pressed', 'false');
+    expect(getByRole('button', {name: 'Shared'})).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('switches library when other pill is clicked', async () => {
+    const user = userEvent.setup();
+    const {container, getByRole} = renderList([
+      library(1, 'Shared', [['Intro']]),
+      library(3, 'Election', [['Results']])
+    ]);
+
+    await user.click(getByRole('button', {name: 'Election'}));
+    await user.click(getByRole('button', {name: 'Shared'}));
+
+    expect(cardTexts(container)).toEqual(['Intro']);
+    expect(getByRole('button', {name: 'Election'})).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('clears filter when active pill is clicked', async () => {
+    const user = userEvent.setup();
+    const {container, getByRole} = renderList([
+      library(1, 'Shared', [['Intro']]),
+      library(3, 'Election', [['Results']])
+    ]);
+
+    await user.click(getByRole('button', {name: 'Election'}));
+    await user.click(getByRole('button', {name: 'Election'}));
+
+    expect(cardTexts(container)).toEqual(['Intro', 'Results']);
+    expect(getByRole('button', {name: 'Election'})).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('remembers cleared filter', async () => {
+    const user = userEvent.setup();
+    const libraries = [
+      library(1, 'Shared', [['Intro']]),
+      library(3, 'Election', [['Results']])
+    ];
+    const {view, getByRole} = renderList(libraries);
+
+    await user.click(getByRole('button', {name: 'Election'}));
+    await user.click(getByRole('button', {name: 'Election'}));
+    view.close();
+    const {container} = renderList(libraries);
+
+    expect(cardTexts(container)).toEqual(['Intro', 'Results']);
   });
 
   it('remembers selected library', async () => {
@@ -181,7 +233,7 @@ describe('FragmentListView', () => {
     expect(cardTexts(container)).toEqual(['Results']);
   });
 
-  it('falls back to all if remembered library has no fragments of kind', async () => {
+  it('shows fragments of all libraries if remembered library has no fragments of kind', async () => {
     const user = userEvent.setup();
     const {view, getByRole} = renderList([
       library(1, 'Shared', [['Intro']]),
@@ -198,7 +250,7 @@ describe('FragmentListView', () => {
     expect(cardTexts(container)).toEqual(['Intro', 'Outro']);
   });
 
-  it('keeps remembered library when falling back to all', async () => {
+  it('keeps remembered library when showing fragments of all libraries', async () => {
     const user = userEvent.setup();
     const libraries = [
       library(1, 'Shared', [['Intro']]),

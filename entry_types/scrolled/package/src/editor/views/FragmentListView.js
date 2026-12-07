@@ -8,6 +8,7 @@ import {DropDownButtonView, cssModulesUtils} from 'pageflow/ui';
 import {groupedByCategory} from '../collections/FragmentsCollection';
 import {EditFragmentDialogView} from './EditFragmentDialogView';
 import styles from './FragmentListView.module.css';
+import icons from './icons.module.css';
 
 const selectedLibraryStorageKey = 'pageflow.scrolled.fragmentLibrary.selectedLibrary';
 
@@ -22,7 +23,8 @@ export const FragmentListView = Marionette.ItemView.extend({
 
   events: cssModulesUtils.events(styles, {
     'click pill': function(event) {
-      const libraryId = event.currentTarget.getAttribute('data-library-id');
+      const pillLibraryId = event.currentTarget.getAttribute('data-library-id');
+      const libraryId = pillLibraryId === this.libraryId ? '' : pillLibraryId;
 
       getLocalStorage()?.setItem(selectedLibraryStorageKey, libraryId);
       this.selectLibrary(libraryId);
@@ -39,10 +41,10 @@ export const FragmentListView = Marionette.ItemView.extend({
     const libraries = this.librariesWithFragments();
 
     this.ui.pills.prop('hidden', libraries.length < 2);
-    this.ui.pills.append([
-      pill({id: '', title: t('all')}),
-      ...libraries.map(library => pill({id: String(library.id), title: library.get('title')}))
-    ]);
+    this.ui.pills.addClass(this.options.pillsClassName || '');
+    this.ui.pills.append(
+      libraries.map(library => pill({id: String(library.id), title: library.get('title')}))
+    );
 
     const storedLibraryId = getLocalStorage()?.getItem(selectedLibraryStorageKey) || '';
 
@@ -176,6 +178,11 @@ function pill({id, title}) {
   button.className = styles.pill;
   button.textContent = title;
   button.setAttribute('data-library-id', id);
+
+  const removeIndicator = document.createElement('span');
+  removeIndicator.className = `${styles.remove} ${icons.cancel}`;
+  removeIndicator.setAttribute('aria-hidden', 'true');
+  button.appendChild(removeIndicator);
 
   return button;
 }
