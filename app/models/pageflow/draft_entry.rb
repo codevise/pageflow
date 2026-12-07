@@ -46,7 +46,7 @@ module Pageflow
       UsedFile.new(file, usage)
     end
 
-    def remove_file(file) # rubocop:todo Metrics/AbcSize
+    def remove_file(file)
       draft.file_usages.where(file:).destroy_all
 
       file.file_type.nested_file_types.each do |nested_file_type|
@@ -59,7 +59,7 @@ module Pageflow
           .destroy_all
       end
 
-      file.destroy if file.usages.reload.empty?
+      file.destroy unless file.usages.exists?
     end
 
     def create_folder!(attributes)
