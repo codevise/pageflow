@@ -99,24 +99,15 @@ module PageflowScrolled
       end
 
       def run(*names)
-        include_backdated_activity_in_unread
+        include_comment_activity_in_unread(viewer, after: at - 1.week)
         names.each { |name| instance_exec(&self.class.find(name).block) }
       end
 
       def clear
-        entry.draft.comment_threads.destroy_all
-        Pageflow::CommentThreadRead.where(entry:).delete_all
+        clear_comment_threads(entry)
       end
 
       private
-
-      def include_backdated_activity_in_unread
-        earliest = at - 1.week
-
-        return unless viewer.unread_comments_since_at&.after?(earliest)
-
-        viewer.update!(unread_comments_since_at: earliest)
-      end
 
       def comment_thread_by(creator, body, at:)
         content_element = next_subject
