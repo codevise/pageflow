@@ -7,9 +7,10 @@ module Pageflow
         COMMON_FILE_COLUMNS = %w[entry_id rights created_at uploader_id
                                  confirmed_by_id parent_file_id parent_file_model_type].freeze
 
-        def initialize(entry:, creator:, file_mappings: FileMappings.new)
+        def initialize(entry:, creator:, entry_import: nil, file_mappings: FileMappings.new)
           @entry = entry
           @creator = creator
+          @entry_import = entry_import
           @file_mappings = file_mappings
         end
 
@@ -28,7 +29,7 @@ module Pageflow
 
         private
 
-        attr_reader :entry, :creator, :file_mappings
+        attr_reader :entry, :creator, :entry_import, :file_mappings
 
         def create_revision(data)
           revision_attributes = data.except('storylines',
@@ -93,7 +94,8 @@ module Pageflow
 
               file_type_usage_data['file_id'] =
                 file_mappings.find_or_store(file_data['id'], file_type) do
-                  create_file(file_data, file_type)
+                  find_reusable_file(file_data, file_type) ||
+                    create_file(file_data, file_type)
                 end
 
               revision.file_usages.create!(file_type_usage_data.except(*DEFAULT_REMOVAL_COLUMNS))
@@ -107,7 +109,24 @@ module Pageflow
           end
         end
 
+        def find_reusable_file(file_data, file_type)
+          return unless entry_import
+
+          EntryImportFile.find_reusable_file(entry:,
+                                             source: entry_import.source,
+                                             file_type:,
+                                             source_file_id: file_data['id'])
+        end
+
         def create_file(file_data, file_type)
+          file = build_file(file_data, file_type)
+
+          entry_import&.files&.create!(file:, source_file_id: file_data['id'])
+          file_mappings.track_new_file(file)
+          file
+        end
+
+        def build_file(file_data, file_type)
           rewrite_entry_reference(file_data)
           rewrite_user_references(file_data)
           rewrite_parent_file_reference(file_data)

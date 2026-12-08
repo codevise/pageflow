@@ -76,6 +76,12 @@ module Pageflow
 
         expect(revision.created_with).to eq(:auto)
       end
+
+      it 'returns :before_import for snapshot taken before import' do
+        revision = create(:revision, :frozen, snapshot_type: 'before_import')
+
+        expect(revision.created_with).to eq(:before_import)
+      end
     end
 
     describe '#copy' do

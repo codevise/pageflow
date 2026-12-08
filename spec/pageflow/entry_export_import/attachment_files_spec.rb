@@ -80,7 +80,7 @@ module Pageflow
             archive_file_name = File.join(dir, 'archive.zip')
             download_and_archive(exported_revision, to: archive_file_name)
 
-            AttachmentFiles.extract_and_upload_originals(imported_entry,
+            AttachmentFiles.extract_and_upload_originals(file_mappings.new_files,
                                                          ZipArchive.new(archive_file_name),
                                                          file_mappings)
 
@@ -106,7 +106,7 @@ module Pageflow
             archive_file_name = File.join(dir, 'archive.zip')
             download_and_archive(exported_revision, to: archive_file_name)
 
-            AttachmentFiles.extract_and_upload_originals(imported_entry,
+            AttachmentFiles.extract_and_upload_originals(file_mappings.new_files,
                                                          ZipArchive.new(archive_file_name),
                                                          file_mappings)
 
@@ -128,7 +128,7 @@ module Pageflow
             archive_file_name = File.join(dir, 'archive.zip')
             download_and_archive(exported_revision, to: archive_file_name)
 
-            AttachmentFiles.extract_and_upload_originals(imported_entry,
+            AttachmentFiles.extract_and_upload_originals(file_mappings.new_files,
                                                          ZipArchive.new(archive_file_name),
                                                          file_mappings)
 

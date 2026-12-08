@@ -14,14 +14,21 @@ namespace :pageflow do
       Pageflow::EntryExportImport.export(entry, archive_file_name)
     end
 
-    desc 'Import entries from file containing one or multiple lines of JSON describing an entry.'
-    task :import, [:archive_file_path, :user_id] => :environment do |_t, args|
+    desc 'Import entries from file containing one or multiple lines of JSON describing an entry. ' \
+         'Pass entry_id to import into an existing entry and source to reuse files ' \
+         'of earlier imports from the same source.'
+    task :import,
+         [:archive_file_path, :user_id, :entry_id, :source] => :environment do |_t, args|
       archive_file_path = args[:archive_file_path]
       raise 'Could not find JSON file for import' unless File.exist?(archive_file_path)
 
       user = User.find(args[:user_id])
+      entry = Pageflow::Entry.find(args[:entry_id]) if args[:entry_id].present?
 
-      Pageflow::EntryExportImport.import(archive_file_path, creator: user)
+      Pageflow::EntryExportImport.import(archive_file_path,
+                                         creator: user,
+                                         entry:,
+                                         source: args[:source].presence)
     end
   end
 end

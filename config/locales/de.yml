@@ -938,11 +938,13 @@ de:
         restore: Wiederherstellen
         revision_created_with:
           auto: Auto-Sicherung
+          before_import: Vor Import
           publish: Veröffentlichung
           restore: Auto-Sicherung
           user: Sicherung
         revision_created_with_hint:
           auto: Dieser Stand wurde automatisch gesichert
+          before_import: Dieser Stand wurde automatisch gesichert, bevor ein Import den Entwurf ersetzt hat
           publish: Dieser Stand des Beitrags wurde veröffentlicht
           restore: Dieser Stand wurde gesichert bevor eine älteren Revision des Beitrags wiederhergestellt wurde
           user: Dieser Stand wurde durch einen Benutzer gesichert
