@@ -19,9 +19,7 @@ module Pageflow
       file_mappings = FileMappings.new
 
       entry = extract_entry(archive, creator, file_mappings)
-      AttachmentFiles.extract_and_upload_originals(entry,
-                                                   archive_file_path,
-                                                   file_mappings)
+      AttachmentFiles.extract_and_upload_originals(entry, archive, file_mappings)
       entry
     end
 

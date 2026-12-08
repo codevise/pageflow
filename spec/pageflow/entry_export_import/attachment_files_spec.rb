@@ -67,7 +67,7 @@ module Pageflow
         end
       end
 
-      describe '#extract_and_upload_originals', perform_jobs: true do
+      describe '#extract_and_upload_originals' do
         it 'places attachment files where paperclip storage expects them' do
           exported_revision = create(:revision)
           create(:image_file, used_in: exported_revision)
@@ -81,7 +81,7 @@ module Pageflow
             download_and_archive(exported_revision, to: archive_file_name)
 
             AttachmentFiles.extract_and_upload_originals(imported_entry,
-                                                         archive_file_name,
+                                                         ZipArchive.new(archive_file_name),
                                                          file_mappings)
 
             expect(imported_revision.image_files.first.attachment.exists?).to eq(true)
@@ -107,7 +107,7 @@ module Pageflow
             download_and_archive(exported_revision, to: archive_file_name)
 
             AttachmentFiles.extract_and_upload_originals(imported_entry,
-                                                         archive_file_name,
+                                                         ZipArchive.new(archive_file_name),
                                                          file_mappings)
 
             imported_file = imported_revision.find_files(TestMultiAttachmentFile).first
@@ -116,7 +116,7 @@ module Pageflow
           end
         end
 
-        it 'triggers processing of uploaded files' do
+        it 'triggers processing of uploaded files', perform_jobs: true do
           exported_revision = create(:revision)
           create(:image_file, used_in: exported_revision)
           imported_entry = create(:entry)
@@ -129,7 +129,7 @@ module Pageflow
             download_and_archive(exported_revision, to: archive_file_name)
 
             AttachmentFiles.extract_and_upload_originals(imported_entry,
-                                                         archive_file_name,
+                                                         ZipArchive.new(archive_file_name),
                                                          file_mappings)
 
             expect(imported_revision.image_files.first).to be_ready
