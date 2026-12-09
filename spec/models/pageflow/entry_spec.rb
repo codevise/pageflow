@@ -456,6 +456,16 @@ module Pageflow
           .to contain_exactly(have_attributes(text: 'restore'))
       end
 
+      it 'moves comment threads of previous draft to new draft' do
+        entry = create(:entry)
+        earlier_revision = create(:revision, :published, entry:)
+        thread = create(:comment_thread, revision: entry.draft)
+
+        entry.restore(revision: earlier_revision, creator: create(:user))
+
+        expect(entry.reload.draft.comment_threads).to eq([thread])
+      end
+
       it 'turns previous draft into snapshot of type before_restore' do
         creator = create(:user)
         entry = create(:entry)
