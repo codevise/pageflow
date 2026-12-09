@@ -14,6 +14,10 @@ module Pageflow
                class_name: 'Pageflow::FileImport',
                required: false,
                dependent: :destroy
+      has_one :entry_import_file,
+              as: :file,
+              class_name: 'Pageflow::EntryImportFile',
+              dependent: :destroy
       has_many :using_revisions, through: :usages, source: :revision
       has_many :using_entries, through: :using_revisions, source: :entry,
                                class_name: 'Pageflow::Entry'

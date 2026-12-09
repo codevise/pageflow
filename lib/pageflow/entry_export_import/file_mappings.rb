@@ -2,8 +2,11 @@ module Pageflow
   module EntryExportImport
     # @api private
     class FileMappings
+      attr_reader :new_files
+
       def initialize
         @file_mappings = {}
+        @new_files = []
       end
 
       def find_or_store(exported_file_id, file_type)
@@ -19,6 +22,10 @@ module Pageflow
 
           file.id
         end
+      end
+
+      def track_new_file(file)
+        @new_files << file
       end
 
       def imported_id_for(model_name, exported_id)

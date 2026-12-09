@@ -163,6 +163,8 @@ module Pageflow
         :auto
       elsif snapshot_type == 'user'
         :user
+      elsif snapshot_type == 'before_import'
+        :before_import
       else
         :restore
       end

@@ -14,14 +14,13 @@ module Pageflow
         end
       end
 
-      def extract_and_upload_originals(entry, archive_file_name, file_mappings)
-        each_reusable_file(entry) do |reusable_file|
+      def extract_and_upload_originals(reusable_files, archive, file_mappings)
+        reusable_files.each do |reusable_file|
           exported_id = file_mappings.exported_id_for(reusable_file.class.name,
                                                       reusable_file.id)
 
-          UploadAndPublishFileJob.perform_later(reusable_file,
-                                                exported_id,
-                                                archive_file_name)
+          extract_and_upload_attachment_files(reusable_file, exported_id, archive)
+          reusable_file.publish!
         end
       end
 
@@ -34,9 +33,13 @@ module Pageflow
 
       private
 
-      def each_reusable_file(entry, &block)
-        Pageflow.config.file_types.each do |file_type|
-          file_type.model.where(entry:).each(&block)
+      def extract_and_upload_attachment_files(reusable_file, exported_id, archive)
+        reusable_file.attachments_for_export.each do |attachment|
+          archive_path = archive_path(reusable_file, attachment, exported_id:)
+
+          archive.extract_to_tempfile(archive_path) do |tempfile|
+            AttachmentUpload.store(attachment, tempfile)
+          end
         end
       end
 

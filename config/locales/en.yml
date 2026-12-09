@@ -934,11 +934,13 @@ en:
         restore: Restore
         revision_created_with:
           auto: Automatic snapshot
+          before_import: Before import
           publish: Publish
           restore: Automatic snapshot
           user: Manual snapshot
         revision_created_with_hint:
           auto: This version was automatically saved
+          before_import: This version has been automatically saved before an import replaced the draft
           publish: This version has been published
           restore: This version has been automatically saved before an resrore was made
           user: This version was manually saved

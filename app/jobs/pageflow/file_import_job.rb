@@ -13,17 +13,10 @@ module Pageflow
       download_options = JSON.parse import_model.download_options
       file_source = import_model.file_importer.download_file credentials, download_options
       temp_file = save_to_tempfile(file_source)
-      upload_attachment file_record, temp_file
+      AttachmentUpload.store(file_record.attachment, temp_file)
       file_record.publish!
     ensure
       temp_file&.delete
-    end
-
-    def upload_attachment(file_record, temp_file)
-      attachment = file_record.attachment
-      attachment.assign(temp_file)
-      file_record.restore_attributes
-      attachment.flush_writes
     end
 
     def save_to_tempfile(data)

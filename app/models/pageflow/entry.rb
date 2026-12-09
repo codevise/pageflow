@@ -32,6 +32,7 @@ module Pageflow
     has_many :audio_files
 
     has_many :imports, class_name: 'Pageflow::FileImport', dependent: :destroy
+    has_many :entry_imports, dependent: :destroy
 
     has_many :comment_thread_reads, dependent: :destroy
     has_one :comment_digest_watermark, dependent: :destroy
