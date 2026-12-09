@@ -183,6 +183,22 @@ module Pageflow
         expect(thread.created_at).to eq(at)
         expect(thread.comments.first.created_at).to eq(at)
       end
+
+      it 'supports subject range and quote' do
+        range = {'anchor' => {'path' => [0, 0], 'offset' => 0},
+                 'focus' => {'path' => [0, 0], 'offset' => 4}}
+
+        thread = SeedsDsl.comment_thread(entry: create(:entry),
+                                         creator: create(:user),
+                                         subject_type: 'ContentElement',
+                                         subject_id: 10,
+                                         subject_range: range,
+                                         body: 'Typo',
+                                         quote: 'Some')
+
+        expect(thread.reload.subject_range).to eq(range)
+        expect(thread.comments.first.quote).to eq('Some')
+      end
     end
 
     describe '#comment_reply' do
@@ -223,6 +239,48 @@ module Pageflow
 
         expect(CommentThreadRead.read_at_by_perma_id(entry:, user:))
           .to eq(thread.perma_id => at)
+      end
+    end
+
+    describe '#include_comment_activity_in_unread' do
+      it 'moves unread comments since time of user back' do
+        user = create(:user, unread_comments_since_at: Time.current)
+        after = 2.days.ago.change(usec: 0)
+
+        SeedsDsl.include_comment_activity_in_unread(user, after:)
+
+        expect(user.reload.unread_comments_since_at).to eq(after)
+      end
+
+      it 'keeps earlier unread comments since time' do
+        since = 1.week.ago.change(usec: 0)
+        user = create(:user, unread_comments_since_at: since)
+
+        SeedsDsl.include_comment_activity_in_unread(user, after: 2.days.ago)
+
+        expect(user.reload.unread_comments_since_at).to eq(since)
+      end
+    end
+
+    describe '#clear_comment_threads' do
+      it 'removes threads and read state of entry' do
+        entry = create(:entry)
+        thread = create(:comment_thread, revision: entry.draft)
+        SeedsDsl.mark_comment_thread_read(thread, user: create(:user))
+
+        SeedsDsl.clear_comment_threads(entry)
+
+        expect(entry.draft.comment_threads).to be_empty
+        expect(CommentThreadRead.where(entry:)).to be_empty
+      end
+
+      it 'keeps threads of other entries' do
+        entry = create(:entry)
+        other_thread = create(:comment_thread)
+
+        SeedsDsl.clear_comment_threads(entry)
+
+        expect(CommentThread.exists?(other_thread.id)).to eq(true)
       end
     end
   end
