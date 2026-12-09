@@ -147,6 +147,17 @@ module Pageflow
         expect(response).to redirect_to('/report')
       end
 
+      it 'skips hash if page index exceeds integer range' do
+        entry = create(:entry, :published, title: 'report')
+        storyline = create(:storyline, revision: entry.published_revision)
+        chapter = create(:chapter, storyline:)
+        create(:page, chapter:)
+
+        get(:page, params: {id: entry, page_index: '999999999999999999999'})
+
+        expect(response).to redirect_to('/report')
+      end
+
       context 'with configured entry_request_scope' do
         before do
           Pageflow.config.public_entry_request_scope = lambda do |entries, request|

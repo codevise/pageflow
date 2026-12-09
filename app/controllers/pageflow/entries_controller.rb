@@ -64,8 +64,10 @@ module Pageflow
     def page
       entry = PublishedEntry.find(params[:id], entry_request_scope)
       index = params[:page_index].split('-').first.to_i
+      pages = entry.pages.to_a
+      page = pages[index] if index < pages.size
 
-      redirect_to(short_entry_path(entry.to_model, anchor: entry.pages[index].try(:perma_id)))
+      redirect_to(short_entry_path(entry.to_model, anchor: page&.perma_id))
     end
 
     protected
