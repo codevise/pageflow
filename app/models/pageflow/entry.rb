@@ -114,10 +114,11 @@ module Pageflow
     def restore(options)
       transaction do
         restored_revision = options.fetch(:revision)
-        draft.update!(frozen_at: Time.now, creator: options[:creator],
-                      snapshot_type: 'before_restore')
+        previous_draft = draft
+        previous_draft.update!(frozen_at: Time.now, creator: options[:creator],
+                               snapshot_type: 'before_restore')
 
-        restored_revision.copy(purpose: :restore) do |revision|
+        new_draft = restored_revision.copy(purpose: :restore) do |revision|
           revision.restored_from = restored_revision
           revision.frozen_at = nil
           revision.snapshot_type = nil
@@ -126,6 +127,9 @@ module Pageflow
           revision.password_protected = nil
           revision.noindex = nil
         end
+
+        move_comment_threads(from: previous_draft, to: new_draft)
+        new_draft
       end
     end
 
@@ -190,6 +194,10 @@ module Pageflow
       end
 
       save!
+    end
+
+    def move_comment_threads(from:, to:)
+      from.comment_threads.update_all(revision_id: to.id)
     end
   end
 end
