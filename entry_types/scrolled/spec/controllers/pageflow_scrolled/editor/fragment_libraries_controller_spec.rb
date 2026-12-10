@@ -103,6 +103,22 @@ module PageflowScrolled
         expect(JSON.parse(response.body).pluck('id')).to eq([library.id])
       end
 
+      it 'skips libraries not assigned to entry' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Default')
+        create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Assigned',
+                                          assigned_to: entry)
+        create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Not assigned')
+
+        sign_in_and_lock(entry, user)
+        get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
+
+        expect(JSON.parse(response.body).pluck('title')).to eq(%w[Default Assigned])
+      end
+
       it 'includes whether user may add fragments to library' do
         user = create(:user)
         account = create(:account, with_previewer: user)
@@ -110,8 +126,8 @@ module PageflowScrolled
                                with_feature: 'fragments')
         create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
                        title: 'Editable', with_editor: user)
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
-                       title: 'Read only')
+        create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Read only',
+                                          assigned_to: entry)
 
         sign_in_and_lock(entry, user)
         get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')

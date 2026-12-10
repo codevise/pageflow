@@ -101,6 +101,20 @@ module PageflowScrolled
         expect(response.status).to eq(404)
       end
 
+      it 'responds with not found for library not assigned to entry' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
+        fragment = create_fragment(account:)
+
+        sign_in_and_lock(entry, user)
+        post_preparation(entry:, fragment:)
+
+        expect(response.status).to eq(404)
+      end
+
       it 'responds with not found for library the user may not use files of' do
         user = create(:user)
         account = create(:account, with_previewer: user)

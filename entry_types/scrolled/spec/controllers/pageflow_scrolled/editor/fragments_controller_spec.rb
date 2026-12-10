@@ -82,6 +82,22 @@ module PageflowScrolled
         expect(fragment.reload.configuration).to eq('title' => 'Intro')
       end
 
+      it 'responds with not found for library not assigned to entry' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:)
+        fragment = create(:scrolled_chapter, revision: library.draft,
+                                             configuration: {'title' => 'Intro'})
+
+        sign_in_and_lock(entry, user)
+        patch_fragment(entry:, library:, fragment:, title: 'Opener')
+
+        expect(response.status).to eq(404)
+        expect(fragment.reload.configuration).to eq('title' => 'Intro')
+      end
+
       it 'responds with not found for library of other account' do
         user = create(:user)
         account = create(:account, with_editor: user)

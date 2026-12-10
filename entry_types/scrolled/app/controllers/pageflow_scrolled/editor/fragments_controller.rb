@@ -9,7 +9,7 @@ module PageflowScrolled
       end
 
       def update
-        library = FragmentLibrary.where(account: @entry.account).find(params[:fragment_library_id])
+        library = FragmentLibrary.available_for(@entry).find(params[:fragment_library_id])
 
         authorize!(:update, library)
         library.fragments.find(params[:id]).update(**fragment_attributes)

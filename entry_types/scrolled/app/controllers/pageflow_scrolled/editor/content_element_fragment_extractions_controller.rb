@@ -9,7 +9,7 @@ module PageflowScrolled
       end
 
       def create
-        library = FragmentLibrary.for_extraction(account: @entry.account,
+        library = FragmentLibrary.for_extraction(entry: @entry,
                                                  library_id: params[:library_id],
                                                  new_library_title: params[:new_library_title])
 

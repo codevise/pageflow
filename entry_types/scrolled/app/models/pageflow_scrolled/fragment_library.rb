@@ -6,7 +6,7 @@ module PageflowScrolled
     delegate :id, to: :entry, allow_nil: true
 
     def self.all
-      Query.new(Pageflow::Entry.where(fragment_library: 'shared'))
+      Query.new(Pageflow::Entry.fragment_libraries)
     end
 
     def self.where(...)
@@ -14,21 +14,24 @@ module PageflowScrolled
     end
 
     def self.shared_for_account(account)
-      entry = Pageflow::Entry
-              .where(account:, type_name: 'scrolled', fragment_library: 'shared')
-              .order(:id)
-              .first
+      entry = Pageflow::Entry.fragment_libraries.where(account:, type_name: 'scrolled').first
 
       new(entry && Pageflow::DraftEntry.new(entry), account:)
     end
 
-    def self.for_extraction(account:, library_id: nil, new_library_title: nil)
+    def self.available_for(entry)
+      where(account: entry.account,
+            id: [shared_for_account(entry.account).id,
+                 *entry.to_model.fragment_library_entry_ids])
+    end
+
+    def self.for_extraction(entry:, library_id: nil, new_library_title: nil)
       if library_id.present?
-        where(account:).find(library_id)
+        available_for(entry).find(library_id)
       elsif new_library_title.present?
-        new(nil, account:, title: new_library_title.strip)
+        new(nil, account: entry.account, title: new_library_title.strip)
       else
-        shared_for_account(account)
+        shared_for_account(entry.account)
       end
     end
 

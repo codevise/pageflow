@@ -11,7 +11,7 @@ module PageflowScrolled
       def create
         chapter = Chapter.all_for_revision(@entry.draft).find(params[:chapter_id])
 
-        @sections = authorized_scope(:read, FragmentLibrary)
+        @sections = authorized_scope(:read, FragmentLibrary.available_for(@entry))
                     .find(fragment_params[:entry_id])
                     .sections_fragments
                     .find(fragment_params[:chapter_perma_id])

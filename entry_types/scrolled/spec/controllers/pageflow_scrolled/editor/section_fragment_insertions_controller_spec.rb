@@ -84,6 +84,38 @@ module PageflowScrolled
         expect(response.status).to eq(404)
       end
 
+      it 'copies sections of fragment from library assigned to entry' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        chapter = create(:scrolled_chapter, revision: entry.draft)
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
+        fragment = create_fragment(account:)
+        entry.fragment_library_entries << fragment.storyline.revision.entry
+
+        sign_in_and_lock(entry, user)
+        post_insertion(entry:, chapter:, fragment:)
+
+        expect(response.status).to eq(201)
+      end
+
+      it 'responds with not found for library not assigned to entry' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        chapter = create(:scrolled_chapter, revision: entry.draft)
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
+        fragment = create_fragment(account:)
+
+        sign_in_and_lock(entry, user)
+        post_insertion(entry:, chapter:, fragment:)
+
+        expect(response.status).to eq(404)
+        expect(chapter.sections.count).to eq(0)
+      end
+
       it 'responds with not found for library the user may not use files of' do
         user = create(:user)
         account = create(:account, with_previewer: user)
