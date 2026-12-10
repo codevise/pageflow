@@ -184,6 +184,21 @@ module Pageflow
       end
     end
 
+    member_action :fragment_libraries, method: [:get, :patch] do
+      entry = Entry.find(params[:id])
+      authorize!(:assign_fragment_libraries, entry)
+
+      if request.patch?
+        entry.assign_fragment_library_entries(params.dig(:entry, :fragment_library_entry_ids))
+
+        redirect_to(admin_entry_path(entry))
+      else
+        @page_title = I18n.t('pageflow.admin.entries.fragment_libraries_form.title',
+                             title: entry.title)
+        render(:fragment_libraries, locals: {entry:})
+      end
+    end
+
     member_action :snapshot, method: :post do
       entry = Entry.find(params[:id])
       authorize!(:snapshot, entry)

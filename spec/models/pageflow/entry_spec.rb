@@ -210,6 +210,25 @@ module Pageflow
       end
     end
 
+    describe '#assignable_fragment_library_entries' do
+      it 'returns libraries of account' do
+        account = create(:account)
+        create(:entry, :fragment_library, account:)
+        library = create(:entry, :fragment_library, account:)
+        entry = create(:entry, account:)
+
+        expect(entry.assignable_fragment_library_entries).to include(library)
+      end
+
+      it 'returns no libraries for fragment library' do
+        account = create(:account)
+        create(:entry, :fragment_library, account:)
+        library = create(:entry, :fragment_library, account:)
+
+        expect(library.assignable_fragment_library_entries).to be_empty
+      end
+    end
+
     context 'validation' do
       it 'ensures folder belongs to same account' do
         folder = build(:folder, account: build_stubbed(:account))

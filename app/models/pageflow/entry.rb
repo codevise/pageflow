@@ -83,6 +83,10 @@ module Pageflow
       Pageflow.config.entry_types.find_by_name!(type_name)
     end
 
+    def assignable_fragment_library_entries
+      fragment_library? ? Entry.none : super
+    end
+
     def edit_lock
       super || EditLock::Null.new(self)
     end

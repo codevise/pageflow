@@ -827,6 +827,9 @@ de:
         no_entries: Keine Beiträge
         no_members: Keine Benutzer
         site_defaults_inline_help: Die folgenden Einstellungen werden als Standard für neue Beiträge des Kontos verwendet. Änderungen wirken sich nicht auf existierende Beiträge aus.
+      action_menu_items:
+        entry:
+          fragment_libraries: Fragmentbibliotheken
       comment_notifications:
         account:
           assigned_entries: Standard für Beiträge, denen sie als Mitglied zugeordnet
@@ -923,6 +926,10 @@ de:
         embed_code_hint: Bette den veröffentlichten Pageflow auf einer Website ein.
         entries: Beiträge
         forever: "(unbegrenzt)"
+        fragment_libraries_form:
+          hint: Bibliotheken, die im Editor zusätzlich zur Standard-Fragmentbibliothek angeboten werden.
+          submit: Speichern
+          title: 'Fragmentbibliotheken von "%{title}"'
         members: Mitglieder
         no_members: Es sind keine Redakteure zugeordnet.
         no_revisions: Bisher keine Revisionen

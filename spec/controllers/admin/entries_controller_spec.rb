@@ -1737,6 +1737,115 @@ describe Admin::EntriesController do
     end
   end
 
+  describe '#fragment_libraries' do
+    render_views
+
+    it 'renders check boxes for libraries of account except default library' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:, title: 'Default library')
+      library = create(:entry, :fragment_library, account:, title: 'Other library',
+                                                  assigned_to: entry)
+      create(:entry, :fragment_library, title: 'Library of other account')
+
+      sign_in(user, scope: :user)
+      get(:fragment_libraries, params: {id: entry.id})
+
+      expect(response.body)
+        .to have_selector('#entry_fragment_library_entries_input label', text: 'Other library')
+      expect(response.body)
+        .to have_selector("input[type=checkbox][value='#{library.id}'][checked]")
+      expect(response.body).not_to have_text('Library of other account')
+      expect(response.body)
+        .not_to have_selector('#entry_fragment_library_entries_input label',
+                              text: 'Default library')
+    end
+
+    it 'updates assigned libraries' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:)
+      create(:entry, :fragment_library, account:, assigned_to: entry)
+      other_library = create(:entry, :fragment_library, account:)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: ['', other_library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to eq([other_library])
+      expect(response).to redirect_to(admin_entry_path(entry))
+    end
+
+    it 'removes all assigned libraries' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:)
+      create(:entry, :fragment_library, account:, assigned_to: entry)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: ['']}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'ignores libraries of other accounts' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:)
+      other_library = create(:entry, :fragment_library)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [other_library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'does not allow account editors to update libraries' do
+      user = create(:user)
+      account = create(:account, with_editor: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:)
+      library = create(:entry, :fragment_library, account:)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'does not allow updating libraries of fragment library' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, :fragment_library, account:)
+      library = create(:entry, :fragment_library, account:)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'does not assign libraries to fragment library as admin' do
+      account = create(:account)
+      entry = create(:entry, :fragment_library, account:)
+      library = create(:entry, :fragment_library, account:)
+
+      sign_in(create(:user, :admin), scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+  end
+
   describe '#comment_notification_level' do
     it 'stores the level for the entry' do
       user = create(:user)

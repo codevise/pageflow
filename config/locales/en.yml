@@ -826,6 +826,9 @@ en:
         no_entries: No Stories
         no_members: No members
         site_defaults_inline_help: The following settings will be used as defaults for new stories in this account. Changes do not affect existing stories.
+      action_menu_items:
+        entry:
+          fragment_libraries: Fragment libraries
       comment_notifications:
         account:
           assigned_entries: Default for stories they are assigned to as a member
@@ -919,6 +922,10 @@ en:
         embed_code_hint: Embed the published story on a website.
         entries: Stories
         forever: "(unlimited)"
+        fragment_libraries_form:
+          hint: Libraries offered in the editor in addition to the default fragment library.
+          submit: Save
+          title: 'Fragment libraries of "%{title}"'
         members: Members
         no_members: No members assigned
         no_revisions: No versions yet

@@ -112,6 +112,19 @@ module Pageflow
                     topic: -> { create(:entry) }
 
     it_behaves_like 'a membership-based permission that',
+                    allows: :publisher,
+                    but_forbids: :editor,
+                    of_account: ->(topic) { topic.account },
+                    to: :assign_fragment_libraries,
+                    topic: -> { create(:entry) }
+
+    it_behaves_like 'a membership-based permission that',
+                    forbids: :manager,
+                    of_entry: ->(topic) { topic },
+                    to: :assign_fragment_libraries,
+                    topic: -> { create(:entry) }
+
+    it_behaves_like 'a membership-based permission that',
                     allows: :editor,
                     but_forbids: :previewer,
                     of_entry_or_its_account: ->(topic) { topic },
@@ -230,6 +243,17 @@ module Pageflow
         policy = EntryPolicy.new(user, entry)
 
         expect(policy).not_to permit_action(:publish)
+      end
+    end
+
+    describe 'assign_fragment_libraries?' do
+      it 'does not allow assigning libraries to fragment library' do
+        entry = create(:entry, :fragment_library)
+        user = create(:user, :manager, on: entry.account)
+
+        policy = EntryPolicy.new(user, entry)
+
+        expect(policy).not_to permit_action(:assign_fragment_libraries)
       end
     end
 

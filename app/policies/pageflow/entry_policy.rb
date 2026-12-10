@@ -92,6 +92,10 @@ module Pageflow
       edit?
     end
 
+    def assign_fragment_libraries?
+      !@entry.fragment_library? && query.has_at_least_account_role?(:publisher)
+    end
+
     def publish?
       !@entry.fragment_library? && query.has_at_least_role?(:publisher)
     end

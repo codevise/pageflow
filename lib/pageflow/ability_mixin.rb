@@ -167,6 +167,10 @@ module Pageflow
           EntryPolicy.new(user, entry).manage_translations?
         end
 
+        can :assign_fragment_libraries, Entry do |entry|
+          EntryPolicy.new(user, entry).assign_fragment_libraries?
+        end
+
         can :edit_outline, Entry do |entry|
           EntryPolicy.new(user, entry).edit_outline?
         end
