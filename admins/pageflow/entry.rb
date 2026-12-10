@@ -136,7 +136,7 @@ module Pageflow
     config.remove_action_item(:destroy)
 
     action_item(:entry_actions, only: :show, priority: 5) do
-      entry_actions_dropdown(entry) if Admin::EntryActionsDropdown.any_items?(entry, self)
+      entry_actions_dropdown(entry)
     end
 
     collection_action :entry_site_and_type_name_input do

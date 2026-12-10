@@ -423,6 +423,19 @@ module Pageflow
     # @return [Admin::AttributesTableRows]
     attr_reader :admin_attributes_table_rows
 
+    # Add items to the actions menu on admin resource pages. See
+    # {Admin::ActionMenuItems#register} for options.
+    #
+    # @example
+    #
+    #     config.admin_action_menu_items.register(:entry, :custom,
+    #                                      ability: :customize,
+    #                                      if: ->(entry) { entry.published? })
+    #
+    # @since 17.3
+    # @return [Admin::ActionMenuItems]
+    attr_reader :admin_action_menu_items
+
     # Array of locales which can be chosen as interface language by a
     # user. Defaults to `[:en, :de]`.
     # @since 0.7
@@ -610,6 +623,7 @@ module Pageflow
       @admin_resource_tabs = Pageflow::Admin::Tabs.new
       @admin_form_inputs = Pageflow::Admin::FormInputs.new
       @admin_attributes_table_rows = Pageflow::Admin::AttributesTableRows.new
+      @admin_action_menu_items = Pageflow::Admin::ActionMenuItems.new
 
       @available_locales = [:en, :de]
       @available_public_locales = PublicI18n.available_locales
@@ -774,6 +788,7 @@ module Pageflow
     FeatureLevelConfiguration = Struct.new(:config) do
       delegate :admin_attributes_table_rows, to: :config
       delegate :admin_form_inputs, to: :config
+      delegate :admin_action_menu_items, to: :config
       delegate :entry_types, to: :config
       delegate :file_importers, to: :config
       delegate :help_entries, to: :config

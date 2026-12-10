@@ -17,18 +17,14 @@ module Pageflow
 
         edit_item
         duplicate_item
+        registered_items
         separator if @menu.children.any? && dangerous_items?
         depublish_item
         delete_item
       end
 
-      def self.any_items?(entry, view)
-        [:update, :duplicate, :destroy].any? { |action| view.authorized?(action, entry) } ||
-          depublishable?(entry, view)
-      end
-
-      def self.depublishable?(entry, view)
-        entry.published? && view.authorized?(:publish, entry)
+      def to_s
+        @menu.children? ? super : ''
       end
 
       private
@@ -47,8 +43,18 @@ module Pageflow
              data: {rel: 'duplicate'})
       end
 
+      def registered_items
+        Pageflow.config_for(@entry).admin_action_menu_items.find_all_for(:entry).each do |menu_item|
+          next unless authorized?(menu_item.ability, @entry) && menu_item.display?(@entry)
+
+          item(menu_item.label,
+               menu_item.path(helpers, @entry),
+               data: {rel: menu_item.name})
+        end
+      end
+
       def depublish_item
-        return unless self.class.depublishable?(@entry, helpers)
+        return unless depublishable?
 
         item(I18n.t("#{SCOPE}.depublish"),
              pageflow.current_entry_revisions_path(@entry),
@@ -66,7 +72,11 @@ module Pageflow
       end
 
       def dangerous_items?
-        self.class.depublishable?(@entry, helpers) || authorized?(:destroy, @entry)
+        depublishable? || authorized?(:destroy, @entry)
+      end
+
+      def depublishable?
+        @entry.published? && authorized?(:publish, @entry)
       end
 
       def separator
