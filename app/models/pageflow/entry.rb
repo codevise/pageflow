@@ -6,6 +6,7 @@ module Pageflow
     include FeatureTarget
     include EntryPublicationStates
     include Permalinkable
+    include FragmentLibraryAssignee
     include SerializationBlacklist
     include Translatable
 
@@ -41,6 +42,11 @@ module Pageflow
     has_one :published_revision, -> { published }, class_name: 'Revision', inverse_of: :entry
 
     has_one :edit_lock, dependent: :destroy
+
+    has_many :assignments_as_fragment_library,
+             class_name: 'Pageflow::FragmentLibraryAssignment',
+             foreign_key: :library_entry_id,
+             dependent: :delete_all
 
     has_secure_password validations: false
 

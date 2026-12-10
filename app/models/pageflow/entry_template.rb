@@ -2,11 +2,12 @@ module Pageflow
   class EntryTemplate < ApplicationRecord # rubocop:todo Style/Documentation
     include ThemeReferencer
     include SerializedConfiguration
+    include FragmentLibraryAssignee
 
     serialize :default_share_providers, coder: JSON
 
     belongs_to :site
-    delegate :enabled_feature_names, to: :site
+    delegate :account, :enabled_feature_names, to: :site
 
     has_many :widgets, as: :subject, dependent: :destroy
 
