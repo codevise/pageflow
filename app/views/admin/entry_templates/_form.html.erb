@@ -48,6 +48,12 @@
         <% end %>
       <% end %>
       <%= admin_widgets_fields(f, entry_template_config) %>
+      <% if resource.assignable_fragment_library_entries.any? %>
+        <%= f.input :fragment_library_entries,
+                    as: :check_boxes,
+                    collection: resource.assignable_fragment_library_entries.map { |library| [library.title, library.id] },
+                    hint: t('pageflow.admin.entry_templates.fragment_library_entries_hint') %>
+      <% end %>
   <% end %>
   <%= f.actions do %>
     <%= f.action(:submit) %>

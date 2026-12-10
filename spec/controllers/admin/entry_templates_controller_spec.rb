@@ -89,6 +89,51 @@ module Admin
         expect(response.body).not_to have_text('carbon')
         expect(response.body).not_to have_text('hay_stack')
       end
+
+      it 'displays fragment libraries of account except default library' do
+        admin = create(:user, :admin)
+        account = create(:account)
+        create(:entry, :fragment_library, account:, title: 'Default library')
+        create(:entry, :fragment_library, account:, title: 'Other library')
+        create(:entry, :fragment_library, title: 'Library of other account')
+        sign_in(admin, scope: :user)
+
+        get(:new, params: {site_id: account.default_site, entry_type_name: 'paged'})
+
+        expect(response.body)
+          .to have_selector('#entry_template_fragment_library_entries_input label',
+                            text: 'Other library')
+        expect(response.body).not_to have_text('Library of other account')
+        expect(response.body)
+          .not_to have_selector('#entry_template_fragment_library_entries_input label',
+                                text: 'Default library')
+      end
+
+      it 'does not display fragment libraries of other entry type' do
+        pageflow_configure do |config|
+          Pageflow::TestEntryType.register(config, name: 'other')
+        end
+        admin = create(:user, :admin)
+        account = create(:account)
+        create(:entry, :fragment_library, account:, title: 'Default library')
+        create(:entry, :fragment_library, account:, title: 'Other library')
+        sign_in(admin, scope: :user)
+
+        get(:new, params: {site_id: account.default_site, entry_type_name: 'other'})
+
+        expect(response.body).not_to have_selector('#entry_template_fragment_library_entries_input')
+      end
+
+      it 'does not display fragment libraries input if account has no other libraries' do
+        admin = create(:user, :admin)
+        account = create(:account)
+        create(:entry, :fragment_library, account:, title: 'Default library')
+        sign_in(admin, scope: :user)
+
+        get(:new, params: {site_id: account.default_site, entry_type_name: 'paged'})
+
+        expect(response.body).not_to have_selector('#entry_template_fragment_library_entries_input')
+      end
     end
 
     describe '#create' do
@@ -226,6 +271,49 @@ module Admin
                  }
                })
         }.not_to(change { Pageflow::EntryTemplate.count })
+      end
+
+      it 'assigns fragment libraries' do
+        account = create(:account)
+        create(:entry, :fragment_library, account:)
+        library = create(:entry, :fragment_library, account:)
+
+        sign_in(create(:user, :admin), scope: :user)
+        post(:create,
+             params: {
+               site_id: account.default_site.id,
+               entry_template: {
+                 entry_type_name: 'paged',
+                 theme_name: 'default',
+                 fragment_library_entry_ids: ['', library.id.to_s]
+               }
+             })
+
+        expect(account.default_site.entry_templates.first.fragment_library_entries)
+          .to eq([library])
+      end
+
+      it 'ignores fragment libraries that are not assignable' do
+        account = create(:account)
+        default_library = create(:entry, :fragment_library, account:)
+        library_of_other_account = create(:entry, :fragment_library)
+        non_library_entry = create(:entry, account:)
+
+        sign_in(create(:user, :admin), scope: :user)
+        post(:create,
+             params: {
+               site_id: account.default_site.id,
+               entry_template: {
+                 entry_type_name: 'paged',
+                 theme_name: 'default',
+                 fragment_library_entry_ids: [default_library.id.to_s,
+                                              library_of_other_account.id.to_s,
+                                              non_library_entry.id.to_s]
+               }
+             })
+
+        expect(account.default_site.entry_templates.first.fragment_library_entries)
+          .to be_empty
       end
     end
 
@@ -393,6 +481,85 @@ module Admin
 
         expect(entry_template.reload.share_providers)
           .to eq('signal' => true)
+      end
+
+      it 'updates fragment libraries' do
+        account = create(:account)
+        entry_template = create(:entry_template, site: account.default_site)
+        create(:entry, :fragment_library, account:, assigned_to: entry_template)
+        other_library = create(:entry, :fragment_library, account:)
+
+        sign_in(create(:user, :admin), scope: :user)
+        patch(:update,
+              params: {
+                id: entry_template.id,
+                site_id: entry_template.site.id,
+                entry_template: {
+                  entry_type_name: 'paged',
+                  fragment_library_entry_ids: ['', other_library.id.to_s]
+                }
+              })
+
+        expect(entry_template.reload.fragment_library_entries).to eq([other_library])
+      end
+
+      it 'removes all fragment libraries' do
+        account = create(:account)
+        entry_template = create(:entry_template, site: account.default_site)
+        create(:entry, :fragment_library, account:, assigned_to: entry_template)
+
+        sign_in(create(:user, :admin), scope: :user)
+        patch(:update,
+              params: {
+                id: entry_template.id,
+                site_id: entry_template.site.id,
+                entry_template: {
+                  entry_type_name: 'paged',
+                  fragment_library_entry_ids: ['']
+                }
+              })
+
+        expect(entry_template.reload.fragment_library_entries).to be_empty
+      end
+
+      it 'does not update fragment libraries if entry template is invalid' do
+        account = create(:account)
+        entry_template = create(:entry_template, site: account.default_site)
+        create(:entry, :fragment_library, account:)
+        library = create(:entry, :fragment_library, account:)
+
+        sign_in(create(:user, :admin), scope: :user)
+        patch(:update,
+              params: {
+                id: entry_template.id,
+                site_id: entry_template.site.id,
+                entry_template: {
+                  theme_name: 'unregistered',
+                  fragment_library_entry_ids: ['', library.id.to_s]
+                }
+              })
+
+        expect(entry_template.reload.fragment_library_entries).to be_empty
+      end
+
+      it 'does not update fragment libraries if user may not update entry template' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry_template = create(:entry_template, site: account.default_site)
+        create(:entry, :fragment_library, account:)
+        library = create(:entry, :fragment_library, account:)
+
+        sign_in(user, scope: :user)
+        patch(:update,
+              params: {
+                id: entry_template.id,
+                site_id: entry_template.site.id,
+                entry_template: {
+                  fragment_library_entry_ids: ['', library.id.to_s]
+                }
+              })
+
+        expect(entry_template.reload.fragment_library_entries).to be_empty
       end
     end
 

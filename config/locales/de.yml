@@ -214,6 +214,7 @@ de:
         default_locale: Standard-Sprache
         default_publisher: Standard-Herausgeber
         default_share_providers: Standard-Share-Links
+        fragment_library_entries: Fragmentbibliotheken
         entry_type_name: Beitrags-Typ
         theme_name: Theme
       pageflow/folder:
@@ -964,6 +965,7 @@ de:
         none_addable_tooltip: Kein Beitrag verfügbar
         user_quota_exhausted: Dein Benutzerkontingent ist erschöpft.
       entry_templates:
+        fragment_library_entries_hint: Bibliotheken, die in neuen Beiträgen zusätzlich zur Standard-Fragmentbibliothek angeboten werden. Änderungen wirken sich nicht auf bestehende Beiträge aus.
         page_title:
           edit: Beitragsvorlage bearbeiten für Beitrags-Typ
           new: Beitragsvorlage erstellen für Beitrags-Typ

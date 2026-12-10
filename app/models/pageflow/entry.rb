@@ -57,6 +57,8 @@ module Pageflow
 
     scope :editing, -> { joins(:edit_lock).merge(Pageflow::EditLock.active) }
 
+    scope :fragment_libraries, -> { where(fragment_library: 'shared').order(:id) }
+
     scope(:include_account_name,
           lambda do
             joins(:account).select('pageflow_entries.*, pageflow_accounts.name AS account_name')
@@ -153,6 +155,11 @@ module Pageflow
 
     def default_permalink_slug
       title.to_s.parameterize
+    end
+
+    def self.assignable_fragment_libraries(account:, type_name:)
+      libraries = fragment_libraries.where(account:, type_name:)
+      libraries.where.not(id: libraries.first)
     end
 
     def self.ransackable_attributes(_auth_object = nil)

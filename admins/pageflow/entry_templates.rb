@@ -37,7 +37,7 @@ module Pageflow
         @page_title = page_title('new', @entry_template.entry_type_name)
         authorize!(:create, @entry_template)
         create! { redirect_path }
-        update_widgets if @entry_template.errors.empty?
+        update_associations if @entry_template.errors.empty?
       end
 
       def edit
@@ -53,7 +53,7 @@ module Pageflow
         params[:entry_template].delete('configuration')
         authorize!(:update, @entry_template)
         update! { redirect_path }
-        update_widgets if @entry_template.errors.empty?
+        update_associations if @entry_template.errors.empty?
       end
 
       private
@@ -125,8 +125,20 @@ module Pageflow
         end
       end
 
+      def update_associations
+        update_widgets
+        update_fragment_libraries
+      end
+
       def update_widgets
         resource.widgets&.batch_update!(widgets_params)
+      end
+
+      def update_fragment_libraries
+        ids = params.dig(:entry_template, :fragment_library_entry_ids)
+        return unless ids
+
+        resource.assign_fragment_library_entries(ids)
       end
 
       def widgets_params
