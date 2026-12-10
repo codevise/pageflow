@@ -854,6 +854,7 @@ en:
             watched_threads: Topics I watch
           other_entries: Default for stories I am not assigned to as a member
       entries:
+        actions_menu: Actions
         add_folder: Add folder
         comments:
           notification_level:

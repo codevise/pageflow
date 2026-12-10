@@ -858,6 +858,7 @@ de:
           other_entries: Standard für Beiträge, denen ich nicht als Mitglied zugeordnet
             bin
       entries:
+        actions_menu: Aktionen
         add_folder: Ordner hinzufügen
         comments:
           notification_level:

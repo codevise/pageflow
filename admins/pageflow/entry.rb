@@ -132,26 +132,11 @@ module Pageflow
       end
     end
 
-    action_item(:depublish, only: :show, priority: 6) do
-      if authorized?(:publish, entry) && entry.published?
-        button_to(I18n.t('pageflow.admin.entries.depublish'),
-                  pageflow.current_entry_revisions_path(entry),
-                  method: :delete,
-                  form_class: 'action_item depublish',
-                  data: {
-                    rel: 'depublish',
-                    confirm: I18n.t('pageflow.admin.entries.confirm_depublish')
-                  })
-      end
-    end
+    config.remove_action_item(:edit)
+    config.remove_action_item(:destroy)
 
-    action_item(:duplicate, only: :show, priority: 5) do
-      if authorized?(:duplicate, entry)
-        link_to(I18n.t('pageflow.admin.entries.duplicate'),
-                duplicate_admin_entry_path(entry),
-                class: 'duplicate',
-                data: {rel: 'duplicate'})
-      end
+    action_item(:entry_actions, only: :show, priority: 5) do
+      entry_actions_dropdown(entry) if Admin::EntryActionsDropdown.any_items?(entry, self)
     end
 
     collection_action :entry_site_and_type_name_input do

@@ -161,6 +161,70 @@ describe Admin::EntriesController do
       )
     end
 
+    it 'renders entry actions in a drop down menu' do
+      user = create(:user)
+      entry = create(:entry, account: create(:account, with_manager: user))
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body)
+        .to have_selector('.action_items .entry_actions .dropdown_menu_list ' \
+                          "a[href='#{edit_admin_entry_path(entry)}']")
+      expect(response.body)
+        .to have_selector('.entry_actions .dropdown_menu_list [data-rel=duplicate]')
+      expect(response.body)
+        .to have_selector('.entry_actions .dropdown_menu_list [data-rel=delete]')
+    end
+
+    it 'renders depublish item in drop down menu for published entry' do
+      user = create(:user)
+      entry = create(:entry, :published, with_publisher: user)
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body)
+        .to have_selector('.entry_actions .dropdown_menu_list [data-rel=depublish]')
+    end
+
+    it 'does not render entry actions as separate action items' do
+      user = create(:user)
+      entry = create(:entry, :published, account: create(:account, with_manager: user))
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body).not_to have_selector('.action_items > .action_item > a.duplicate')
+      expect(response.body).not_to have_selector('.action_items form.depublish')
+      expect(response.body)
+        .not_to have_selector('.action_items > .action_item > ' \
+                              "a[href='#{edit_admin_entry_path(entry)}']")
+    end
+
+    it 'leaves out items the user is not authorized for' do
+      user = create(:user)
+      entry = create(:entry, :published, with_editor: user)
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body).to have_selector('.entry_actions')
+      expect(response.body).not_to have_selector('.entry_actions [data-rel=depublish]')
+      expect(response.body).not_to have_selector('.entry_actions [data-rel=duplicate]')
+      expect(response.body).not_to have_selector('.entry_actions [data-rel=delete]')
+    end
+
+    it 'leaves out the drop down menu if no items are available' do
+      user = create(:user)
+      entry = create(:entry, with_previewer: user)
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body).not_to have_selector('.entry_actions')
+    end
+
     it 'leaves out the comment notifications drop down where commenting is off' do
       user = create(:user)
       entry = create(:entry, with_previewer: user)
