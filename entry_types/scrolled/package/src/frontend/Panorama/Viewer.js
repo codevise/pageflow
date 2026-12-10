@@ -9,14 +9,27 @@ import {usePhonePlatform} from '../usePhonePlatform';
 import {Fullscreen} from './Fullscreen';
 import {PanoramaIndicator} from './PanoramaIndicator';
 import {FullscreenIndicator} from './FullscreenIndicator';
+import {NotSupportedMessage} from './NotSupportedMessage';
 
 import styles from './Viewer.module.css';
 import SpinnerIcon from '../icons/spinner.svg';
 
-export default function Viewer({
-  imageFile, viewerRef, initialYaw, initialPitch, hidePanoramaIndicator, onReady, onFullscreen
+export default function Viewer(props) {
+  const [isSupported] = useState(() => PanoViewer.isSupported());
+
+  if (!isSupported) {
+    return <NotSupportedMessage />;
+  }
+
+  return <WebGLViewer {...props} />;
+}
+
+function WebGLViewer({
+  imageFile, viewerRef: viewerRefProp, initialYaw, initialPitch, hidePanoramaIndicator, onReady, onFullscreen
 }) {
   const elRef = useRef();
+  const internalViewerRef = useRef();
+  const viewerRef = viewerRefProp || internalViewerRef;
 
   const initialYawRef = useRef(initialYaw);
   const initialPitchRef = useRef(initialPitch);
