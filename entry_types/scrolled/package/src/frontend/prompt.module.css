@@ -1,0 +1,35 @@
+.prompt {
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.icon svg {
+  height: 90px;
+}
+
+.message {
+  margin: 1em 0;
+}
+
+@media (max-width: 600px) {
+  .icon svg {
+    height: 50px;
+  }
+
+  .message {
+    margin: 0.5em 0 0.8em 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .icon {
+    display: none
+  }
+}

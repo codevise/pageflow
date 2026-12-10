@@ -1,0 +1,17 @@
+.container {
+  composes: prompt from '../prompt.module.css';
+  background-color: #000;
+  color: #fff;
+}
+
+.icon {
+  composes: icon from '../prompt.module.css';
+}
+
+.icon svg {
+  stroke-width: 1;
+}
+
+.message {
+  composes: message from '../prompt.module.css';
+}
