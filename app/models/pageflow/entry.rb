@@ -70,6 +70,7 @@ module Pageflow
       create_draft!
       create_default_revision_components
       entry_template.copy_defaults_to(draft)
+      entry_template.copy_fragment_libraries_to(self) unless fragment_library?
     end
 
     def entry_template

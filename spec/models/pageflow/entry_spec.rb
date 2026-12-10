@@ -116,6 +116,57 @@ module Pageflow
         expect(entry.draft.keywords).to eq('codevise, story')
       end
 
+      it 'copies fragment libraries from entry template' do
+        account = create(:account)
+        entry_template = create(:entry_template,
+                                site: account.default_site,
+                                entry_type_name: 'test')
+        create(:entry, :fragment_library, account:, type_name: 'test')
+        library_entry = create(:entry, :fragment_library, account:, type_name: 'test',
+                                                          assigned_to: entry_template)
+
+        entry = create(:entry,
+                       account:,
+                       type_name: entry_template.entry_type_name,
+                       site: entry_template.site)
+
+        expect(entry.fragment_library_entries).to eq([library_entry])
+      end
+
+      it 'does not copy fragment libraries that have moved to other account' do
+        account = create(:account)
+        other_account = create(:account)
+        entry_template = create(:entry_template,
+                                site: account.default_site,
+                                entry_type_name: 'test')
+        create(:entry, :fragment_library, account:, type_name: 'test')
+        library_entry = create(:entry, :fragment_library, account:, type_name: 'test',
+                                                          assigned_to: entry_template)
+        library_entry.update!(account: other_account, site: other_account.default_site)
+
+        entry = create(:entry,
+                       account:,
+                       type_name: entry_template.entry_type_name,
+                       site: entry_template.site)
+
+        expect(entry.fragment_library_entries).to be_empty
+      end
+
+      it 'does not copy fragment libraries to fragment library entries' do
+        account = create(:account)
+        entry_template = create(:entry_template,
+                                site: account.default_site,
+                                entry_type_name: 'test')
+        create(:entry, :fragment_library, account:, assigned_to: entry_template)
+
+        entry = create(:entry, :fragment_library,
+                       account:,
+                       type_name: entry_template.entry_type_name,
+                       site: entry_template.site)
+
+        expect(entry.fragment_library_entries).to be_empty
+      end
+
       it 'copies meta defaults from the configuration' do
         pageflow_configure do |config|
           config.default_author_meta_tag = 'Prof. Dr. Sahra Isak'

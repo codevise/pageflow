@@ -35,6 +35,10 @@ module Pageflow
       copy_attributes_to(revision)
     end
 
+    def copy_fragment_libraries_to(entry)
+      entry.assign_fragment_library_entries(fragment_library_entries.select(:id))
+    end
+
     def share_providers=(share_providers)
       self.default_share_providers = share_providers
     end
