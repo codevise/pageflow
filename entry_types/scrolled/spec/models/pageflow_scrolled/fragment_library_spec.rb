@@ -218,6 +218,34 @@ module PageflowScrolled
         expect(library.entry.to_model.title).to eq('Shared fragments')
       end
 
+      it 'assigns new library to source entry' do
+        entry = create(:entry, type_name: 'scrolled')
+        library = FragmentLibrary.for_extraction(entry:, new_library_title: 'Election')
+
+        library.persist!(locale: 'en', source_entry: entry)
+
+        expect(entry.fragment_library_entries).to eq([library.entry.to_model])
+      end
+
+      it 'does not assign new library to source library' do
+        source_library_entry = create(:entry, :fragment_library, type_name: 'scrolled')
+        library = FragmentLibrary.for_extraction(entry: source_library_entry,
+                                                 new_library_title: 'Election')
+
+        library.persist!(locale: 'en', source_entry: source_library_entry)
+
+        expect(source_library_entry.fragment_library_entries).to be_empty
+      end
+
+      it 'does not assign default library to source entry' do
+        entry = create(:entry, type_name: 'scrolled')
+        library = FragmentLibrary.shared_for_account(entry.account)
+
+        library.persist!(locale: 'en', source_entry: entry)
+
+        expect(entry.fragment_library_entries).to be_empty
+      end
+
       it 'uses title of new library' do
         library = FragmentLibrary.for_extraction(entry: create(:entry, type_name: 'scrolled'),
                                                  new_library_title: ' Election ')

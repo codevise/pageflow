@@ -69,13 +69,20 @@ module PageflowScrolled
       Fragment::Collection.new(self, ContentElementsFragment)
     end
 
-    def persist!(locale:)
+    def persist!(locale:, source_entry: nil)
       return if persisted?
 
       @entry = create_entry(locale:)
+      assign_to(source_entry) if source_entry && @new_title
     end
 
     private
+
+    def assign_to(source_entry)
+      return if source_entry.to_model.fragment_library?
+
+      source_entry.to_model.fragment_library_entries << @entry.to_model
+    end
 
     def create_entry(locale:)
       Pageflow::DraftEntry.new(

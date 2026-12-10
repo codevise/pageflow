@@ -80,6 +80,20 @@ module PageflowScrolled
         expect(Chapter.all_for_revision(library.draft).count).to eq(1)
       end
 
+      it 'assigns new library to entry' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        content_element = create(:content_element, revision: entry.draft)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, content_elements: [content_element],
+                        new_library_title: 'Election')
+
+        library = Pageflow::Entry.find_by(account:, title: 'Election')
+        expect(entry.reload.fragment_library_entries).to eq([library])
+      end
+
       it 'responds with not found for library of other account' do
         user = create(:user)
         account = create(:account, with_editor: user)
