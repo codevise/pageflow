@@ -163,11 +163,24 @@ describe('MultiSelectionView', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
+    it('does not offer adding content elements without library to add to', () => {
+      const entry = createEntry({contentElements: [{id: 1, typeName: 'heading'}]});
+      const view = buildView(entry, [{id: 1}]);
+
+      renderBackboneView(view);
+
+      expect(DropDownButton.findAll(view)[0].menuItemLabels())
+        .not.toContain('Add to shared fragments');
+    });
+
     it('offers adding selected content elements to shared fragments', async () => {
       jest.spyOn(ExtractFragmentDialogView, 'show').mockImplementation(() => {});
       jest.spyOn(FragmentLibrariesCollection.prototype, 'fetch').mockResolvedValue();
       const entry = createEntry({
-        contentElements: [{id: 1, typeName: 'heading'}, {id: 2, typeName: 'heading'}]
+        contentElements: [{id: 1, typeName: 'heading'}, {id: 2, typeName: 'heading'}],
+        entryAttributes: {
+          authorizations: {create_fragment_library: true, add_to_fragment_libraries: true}
+        }
       });
       entry.extractContentElementsToFragmentLibrary = jest.fn(() => new Promise(() => {}));
       const items = [{id: 1}, {id: 2}];

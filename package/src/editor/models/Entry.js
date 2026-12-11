@@ -89,6 +89,10 @@ export const Entry = Backbone.Model.extend({
     return this.themes.findByName(this.metadata.get('theme_name'));
   },
 
+  isAuthorized(name) {
+    return !!this.get('authorizations')?.[name];
+  },
+
   supportsPhoneEmulation() {
     return true;
   },

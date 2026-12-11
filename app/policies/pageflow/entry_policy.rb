@@ -96,6 +96,17 @@ module Pageflow
       !@entry.fragment_library? && query.has_at_least_account_role?(:publisher)
     end
 
+    def create_fragment_library?
+      EntryPolicy.new(user, Entry.new(account: @entry.account, fragment_library: 'shared')).create?
+    end
+
+    def add_to_fragment_libraries?
+      create_fragment_library? ||
+        Scope.new(user, @entry.fragment_library_entries.where(account: @entry.account))
+             .editor_or_above
+             .exists?
+    end
+
     def publish?
       !@entry.fragment_library? && query.has_at_least_role?(:publisher)
     end

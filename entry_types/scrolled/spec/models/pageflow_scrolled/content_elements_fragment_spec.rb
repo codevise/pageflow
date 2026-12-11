@@ -9,7 +9,7 @@ module PageflowScrolled
         heading = create(:content_element, :heading, section:, position: 0)
         text_block = create(:content_element, :text_block, section:, position: 1)
         library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
+        library = FragmentLibrary.new(library_entry)
         fragment = ContentElementsFragment.create(library, title: 'Quote', category: nil)
 
         fragment.copy_from(entry: Pageflow::DraftEntry.new(entry),
@@ -32,7 +32,7 @@ module PageflowScrolled
         create(:content_element, :heading, section:, position: 0,
                                            configuration: {'children' => 'Hello'})
         entry = create(:entry, type_name: 'scrolled')
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
+        library = FragmentLibrary.new(library_entry)
 
         content_elements = library.content_elements_fragments.find(fragment.perma_id)
                                   .prepare_for(entry: Pageflow::DraftEntry.new(entry))
@@ -67,7 +67,7 @@ module PageflowScrolled
         entry = create(:entry, type_name: 'scrolled')
         create_list(:image_file, 2, used_in: entry.draft)
         draft_entry = Pageflow::DraftEntry.new(entry)
-        library = FragmentLibrary.new(library_draft_entry)
+        library = FragmentLibrary.new(library_entry)
 
         content_elements = library.content_elements_fragments.find(fragment.perma_id)
                                   .prepare_for(entry: draft_entry)

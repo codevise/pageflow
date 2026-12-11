@@ -4,7 +4,6 @@ import Backbone from 'backbone';
 import Marionette from 'backbone.marionette';
 
 import {DropDownButtonView} from 'pageflow/editor';
-import {features} from 'pageflow/frontend';
 import {TabsView, cssModulesUtils} from 'pageflow/ui';
 
 import {
@@ -52,7 +51,7 @@ export const MultiSelectionView = Marionette.ItemView.extend({
         .filter(contentElement => contentElement?.section)
     );
 
-    const fragments = features.isEnabled('fragments');
+    const fragments = entry.canExtractFragments();
 
     this.appendSubview(new DropDownButtonView({
       items: new Backbone.Collection([

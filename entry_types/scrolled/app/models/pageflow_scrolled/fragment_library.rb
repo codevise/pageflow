@@ -1,9 +1,9 @@
 module PageflowScrolled
   # @api private
   class FragmentLibrary
-    attr_reader :entry, :account
+    attr_reader :entry
 
-    delegate :id, to: :entry, allow_nil: true
+    delegate :id, :account, to: :entry
 
     def self.all
       Query.new(Pageflow::Entry.fragment_libraries)
@@ -38,21 +38,28 @@ module PageflowScrolled
     end
 
     def initialize(entry, account: entry.account, title: nil)
-      @entry = entry
-      @account = account
+      @entry = entry || new_entry(account)
       @new_title = title
     end
 
     def persisted?
-      entry.present?
+      entry.persisted?
+    end
+
+    def draft_entry
+      @draft_entry ||= Pageflow::DraftEntry.new(entry) if persisted?
     end
 
     def title(locale: nil)
-      entry ? entry.entry_title : @new_title || self.class.default_title(locale:)
+      persisted? ? entry.title : @new_title || self.class.default_title(locale:)
+    end
+
+    def revision
+      entry.draft
     end
 
     def content
-      @content ||= RevisionContent.new(entry.draft, include_hidden: true)
+      @content ||= RevisionContent.new(revision, include_hidden: true)
     end
 
     def fragments
@@ -70,28 +77,23 @@ module PageflowScrolled
     def persist!(locale:, source_entry: nil)
       return if persisted?
 
-      @entry = create_entry(locale:)
+      entry.update!(title: title(locale:))
       assign_to(source_entry) if source_entry
     end
 
     private
 
+    def new_entry(account)
+      Pageflow::Entry.new(account:,
+                          site: account.default_site,
+                          type_name: 'scrolled',
+                          fragment_library: 'shared')
+    end
+
     def assign_to(source_entry)
       return if source_entry.to_model.fragment_library?
 
-      source_entry.to_model.fragment_library_entries << @entry.to_model
-    end
-
-    def create_entry(locale:)
-      Pageflow::DraftEntry.new(
-        Pageflow::Entry.create!(
-          account:,
-          site: account.default_site,
-          type_name: 'scrolled',
-          fragment_library: 'shared',
-          title: title(locale:)
-        )
-      )
+      source_entry.to_model.fragment_library_entries << entry
     end
 
     # @api private
@@ -133,7 +135,7 @@ module PageflowScrolled
       private
 
       def library(entry)
-        FragmentLibrary.new(Pageflow::DraftEntry.new(entry))
+        FragmentLibrary.new(entry)
       end
     end
   end

@@ -79,8 +79,14 @@ export const ExtractFragmentDialogView = Marionette.ItemView.extend({
       model: this.draft,
       propertyName: 'library',
       label: t('library'),
-      values: [...libraries.map(libraryValue), newLibraryValue],
-      texts: [...libraries.map(library => library.get('title')), t('new_library')]
+      values: [
+        ...libraries.map(libraryValue),
+        ...(this.options.canCreateLibrary ? [newLibraryValue] : [])
+      ],
+      texts: [
+        ...libraries.map(library => library.get('title')),
+        ...(this.options.canCreateLibrary ? [t('new_library')] : [])
+      ]
     }), {to: this.ui.fields});
 
     this.appendSubview(this.newLibraryTitleInputView, {to: this.ui.fields});

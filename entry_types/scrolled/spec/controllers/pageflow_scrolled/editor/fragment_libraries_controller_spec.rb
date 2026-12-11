@@ -74,7 +74,7 @@ module PageflowScrolled
 
       it 'includes unpersisted library if account has no library yet' do
         user = create(:user)
-        account = create(:account, with_editor: user)
+        account = create(:account, with_publisher: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments',
                                draft_attributes: {locale: 'en'})
 
@@ -88,6 +88,18 @@ module PageflowScrolled
                              'collections' => include('chapters' => [],
                                                       'sections' => [],
                                                       'contentElements' => []))])
+      end
+
+      it 'does not allow account editors to update unpersisted library' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+
+        sign_in_and_lock(entry, user)
+        get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
+
+        expect(JSON.parse(response.body))
+          .to match([include('id' => nil, 'canUpdate' => false)])
       end
 
       it 'does not include unpersisted library if account has library' do

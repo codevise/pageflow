@@ -270,4 +270,24 @@ describe('Entry', () => {
       expect(result).toBe(themes.first());
     });
   });
+
+  describe('#isAuthorized', () => {
+    it('returns true for granted authorization', () => {
+      var entry = support.factories.entry({authorizations: {create_fragment_library: true}});
+
+      expect(entry.isAuthorized('create_fragment_library')).toBe(true);
+    });
+
+    it('returns false for denied authorization', () => {
+      var entry = support.factories.entry({authorizations: {create_fragment_library: false}});
+
+      expect(entry.isAuthorized('create_fragment_library')).toBe(false);
+    });
+
+    it('returns false without authorizations', () => {
+      var entry = support.factories.entry({});
+
+      expect(entry.isAuthorized('create_fragment_library')).toBe(false);
+    });
+  });
 });

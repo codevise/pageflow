@@ -3,7 +3,6 @@ import Backbone from 'backbone';
 import I18n from 'i18n-js';
 import {cssModulesUtils} from 'pageflow/ui';
 import {DropDownButtonView} from 'pageflow/editor';
-import {features} from 'pageflow/frontend';
 
 import {StorylinesTabsView} from './StorylinesTabsView';
 import {StorylineItemView} from './StorylineItemView';
@@ -61,7 +60,7 @@ export const EntryOutlineView = Marionette.Layout.extend({
   }),
 
   initialize() {
-    if (features.isEnabled('fragments')) {
+    if (this.options.entry.canExtractFragments()) {
       this.markedSections = this.options.entry.markedSections;
     }
   },

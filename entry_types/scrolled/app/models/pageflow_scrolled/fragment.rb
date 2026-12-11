@@ -52,7 +52,7 @@ module PageflowScrolled
       end
 
       def find(perma_id)
-        chapter = Chapter.all_for_revision(@library.entry.draft).find_by!(perma_id:)
+        chapter = Chapter.all_for_revision(@library.revision).find_by!(perma_id:)
         fragment = Fragment.for(@library, chapter)
 
         raise ActiveRecord::RecordNotFound unless fragment && (!@type || fragment.is_a?(@type))

@@ -75,7 +75,7 @@ module PageflowScrolled
                                                 category: nil)
 
         expect(library).to be_persisted
-        expect(library.entry.to_model).to have_attributes(account:, fragment_library: 'shared')
+        expect(library.entry).to have_attributes(account:, fragment_library: 'shared')
       end
 
       it 'uses locale of entry for title of new library' do
@@ -89,7 +89,7 @@ module PageflowScrolled
                                                 title: nil,
                                                 category: nil)
 
-        expect(library.entry.to_model.title)
+        expect(library.entry.title)
           .to eq(FragmentLibrary.default_title(locale: 'de'))
       end
 
@@ -159,7 +159,7 @@ module PageflowScrolled
     end
 
     def library_for(entry)
-      FragmentLibrary.new(Pageflow::DraftEntry.new(entry))
+      FragmentLibrary.new(entry)
     end
   end
 end

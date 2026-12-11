@@ -7,13 +7,14 @@ module PageflowScrolled
 
     def copy_from(entry:, content_elements:)
       ContentElementsCopy
-        .new(source_entry: entry, destination_entry: library.entry)
+        .new(source_entry: entry, destination_entry: library.draft_entry)
         .perform(content_elements,
                  section: chapter.sections.create!(position: 0, configuration: {}))
     end
 
     def prepare_for(entry:)
-      rewrite = FileReferencesRewrite.new(source_entry: library.entry, destination_entry: entry)
+      rewrite = FileReferencesRewrite.new(source_entry: library.draft_entry,
+                                          destination_entry: entry)
 
       chapter.content_elements.map do |content_element|
         ContentElement.new(

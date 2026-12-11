@@ -74,7 +74,7 @@ module PageflowScrolled
       it 'returns chapters of library draft' do
         entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
         chapter = create(:scrolled_chapter, revision: entry.draft)
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(entry))
+        library = FragmentLibrary.new(entry)
 
         expect(library.content.chapters).to eq([chapter])
       end
@@ -190,14 +190,14 @@ module PageflowScrolled
         library.persist!(locale: 'en')
 
         expect(library).to be_persisted
-        expect(library.entry.to_model).to have_attributes(account:,
-                                                          type_name: 'scrolled',
-                                                          fragment_library: 'shared')
+        expect(library.entry).to have_attributes(account:,
+                                                 type_name: 'scrolled',
+                                                 fragment_library: 'shared')
       end
 
       it 'keeps existing entry' do
         entry = create(:entry, :fragment_library, type_name: 'scrolled')
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(entry))
+        library = FragmentLibrary.new(entry)
 
         library.persist!(locale: 'en')
 
@@ -209,7 +209,7 @@ module PageflowScrolled
 
         library.persist!(locale: 'de')
 
-        expect(library.entry.to_model.title).to eq('Geteilte Fragmente')
+        expect(library.entry.title).to eq('Geteilte Fragmente')
       end
 
       it 'falls back to English for other locales' do
@@ -217,7 +217,7 @@ module PageflowScrolled
 
         library.persist!(locale: 'fr')
 
-        expect(library.entry.to_model.title).to eq('Shared fragments')
+        expect(library.entry.title).to eq('Shared fragments')
       end
 
       it 'assigns new library to source entry' do
@@ -226,7 +226,7 @@ module PageflowScrolled
 
         library.persist!(locale: 'en', source_entry: entry)
 
-        expect(entry.fragment_library_entries).to eq([library.entry.to_model])
+        expect(entry.fragment_library_entries).to eq([library.entry])
       end
 
       it 'does not assign new library to source library' do
@@ -245,7 +245,7 @@ module PageflowScrolled
 
         library.persist!(locale: 'en', source_entry: entry)
 
-        expect(entry.fragment_library_entries).to eq([library.entry.to_model])
+        expect(entry.fragment_library_entries).to eq([library.entry])
       end
 
       it 'uses title of new library' do
@@ -254,7 +254,7 @@ module PageflowScrolled
 
         library.persist!(locale: 'en')
 
-        expect(library.entry.to_model.title).to eq('Election')
+        expect(library.entry.title).to eq('Election')
       end
     end
   end

@@ -171,6 +171,14 @@ module Pageflow
           EntryPolicy.new(user, entry).assign_fragment_libraries?
         end
 
+        can :create_fragment_library, Entry do |entry|
+          EntryPolicy.new(user, entry).create_fragment_library?
+        end
+
+        can :add_to_fragment_libraries, Entry do |entry|
+          EntryPolicy.new(user, entry).add_to_fragment_libraries?
+        end
+
         can :edit_outline, Entry do |entry|
           EntryPolicy.new(user, entry).edit_outline?
         end

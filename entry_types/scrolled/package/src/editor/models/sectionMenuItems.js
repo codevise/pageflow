@@ -1,7 +1,6 @@
 import Backbone from 'backbone';
 import I18n from 'i18n-js';
 import {DestroyMenuItem} from 'pageflow/editor';
-import {features} from 'pageflow/frontend';
 
 import {ExtractFragmentMenuItem} from './ExtractFragmentMenuItem';
 import {SelectMoveDestinationDialogView} from '../views/SelectMoveDestinationDialogView';
@@ -162,7 +161,7 @@ export const DestroySectionMenuItem = DestroyMenuItem.extend({
 });
 
 export function createSectionMenuItems({entry, section}) {
-  const fragments = features.isEnabled('fragments');
+  const fragments = entry.canExtractFragments();
 
   return [
     new DuplicateSectionMenuItem({}, {section}),

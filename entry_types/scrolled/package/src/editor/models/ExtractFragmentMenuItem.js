@@ -11,15 +11,20 @@ export const ExtractFragmentMenuItem = Backbone.Model.extend({
 
   selected() {
     return this.entry.fragmentLibraries.load().then(
-      libraries => ExtractFragmentDialogView.show({
-        libraries,
-        kind: this.fragmentKind,
-        onSubmit: options => this.extract(options)
-      }),
+      libraries => this.showDialog(libraries),
       () => app.trigger('error', {
         message: I18n.t('pageflow_scrolled.editor.extract_fragment.load_failed')
       })
     );
+  },
+
+  showDialog(libraries) {
+    ExtractFragmentDialogView.show({
+      libraries,
+      canCreateLibrary: this.entry.isAuthorized('create_fragment_library'),
+      kind: this.fragmentKind,
+      onSubmit: options => this.extract(options)
+    });
   },
 
   extract(options) {

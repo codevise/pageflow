@@ -530,7 +530,7 @@ describe('ContentElementMenuItems', () => {
     afterEach(() => jest.restoreAllMocks());
 
     function createMenuItem(extraction) {
-      const entry = factories.entry(ScrolledEntry, {}, {
+      const entry = factories.entry(ScrolledEntry, {authorizations: {create_fragment_library: true}}, {
         entryTypeSeed: normalizeSeed({
           contentElements: [{id: 1}, {id: 2}]
         })
