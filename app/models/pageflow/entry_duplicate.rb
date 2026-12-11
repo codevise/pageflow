@@ -73,8 +73,7 @@ module Pageflow
     end
 
     def copy_fragment_library_assignments
-      new_entry.fragment_library_entries =
-        original_entry.fragment_library_entries.where(account_id: new_entry.account_id)
+      new_entry.assign_fragment_library_entries(original_entry.fragment_library_entry_ids)
     end
 
     def memberships_of_target_account_members

@@ -22,8 +22,8 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        create(:entry, type_name: 'scrolled', account:, title: 'Templates',
-                       fragment_library: 'shared')
+        create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Templates',
+                                          assigned_to: entry)
 
         sign_in_and_lock(entry, user)
         get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
@@ -72,7 +72,7 @@ module PageflowScrolled
         expect(persisted_library_ids).to be_empty
       end
 
-      it 'includes unpersisted default library if account has no library yet' do
+      it 'includes unpersisted library if account has no library yet' do
         user = create(:user)
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments',
@@ -90,17 +90,16 @@ module PageflowScrolled
                                                       'contentElements' => []))])
       end
 
-      it 'does not include default library if account has library' do
+      it 'does not include unpersisted library if account has library' do
         user = create(:user)
-        account = create(:account, with_previewer: user)
-        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
-                               with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
 
         sign_in_and_lock(entry, user)
         get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
 
-        expect(JSON.parse(response.body).pluck('id')).to eq([library.id])
+        expect(JSON.parse(response.body)).to eq([])
       end
 
       it 'skips libraries not assigned to entry' do
@@ -108,7 +107,6 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Default')
         create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Assigned',
                                           assigned_to: entry)
         create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Not assigned')
@@ -116,7 +114,7 @@ module PageflowScrolled
         sign_in_and_lock(entry, user)
         get(:index, params: {entry_type: 'scrolled', entry_id: entry}, format: 'json')
 
-        expect(JSON.parse(response.body).pluck('title')).to eq(%w[Default Assigned])
+        expect(JSON.parse(response.body).pluck('title')).to eq(%w[Assigned])
       end
 
       it 'includes whether user may add fragments to library' do
@@ -124,8 +122,12 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
-                       title: 'Editable', with_editor: user)
+        create(:entry, :fragment_library,
+               type_name: 'scrolled',
+               account:,
+               title: 'Editable',
+               with_editor: user,
+               assigned_to: entry)
         create(:entry, :fragment_library, type_name: 'scrolled', account:, title: 'Read only',
                                           assigned_to: entry)
 
@@ -153,7 +155,8 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
         chapter = create(:scrolled_chapter,
                          revision: library.draft,
                          configuration: {'title' => 'Intro', 'kind' => 'intro'})
@@ -180,7 +183,8 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
         linked_entry = create(:entry, type_name: 'scrolled', account:, title: 'Linked story')
         create(:content_element,
                revision: library.draft,
@@ -213,7 +217,8 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
         image_file = create(:image_file, used_in: library.draft)
 
         sign_in_and_lock(entry, user)

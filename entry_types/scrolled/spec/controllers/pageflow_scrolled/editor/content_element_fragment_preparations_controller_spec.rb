@@ -25,7 +25,7 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
         create(:content_element, :heading,
                section: fragment.sections.first,
                configuration: {'children' => 'Hello'})
@@ -43,7 +43,7 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
         create(:content_element, :heading, section: fragment.sections.first, configuration: {})
 
         sign_in_and_lock(entry, user)
@@ -57,7 +57,7 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
         image_file = create_used_file(
           :image_file,
           entry: Pageflow::DraftEntry.new(fragment.storyline.revision.entry)
@@ -78,7 +78,7 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
         create(:content_element, :heading, section: fragment.sections.first)
 
         sign_in_and_lock(entry, user)
@@ -92,7 +92,7 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
         fragment.update!(configuration: {})
 
         sign_in_and_lock(entry, user)
@@ -106,7 +106,6 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        create(:entry, :fragment_library, type_name: 'scrolled', account:)
         fragment = create_fragment(account:)
 
         sign_in_and_lock(entry, user)
@@ -132,7 +131,7 @@ module PageflowScrolled
         user = create(:user)
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user)
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
 
         sign_in_and_lock(entry, user)
         post_preparation(entry:, fragment:)
@@ -141,8 +140,8 @@ module PageflowScrolled
       end
     end
 
-    def create_fragment(account:)
-      library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+    def create_fragment(account:, assigned_to: nil)
+      library = create(:entry, :fragment_library, type_name: 'scrolled', account:, assigned_to:)
       chapter = create(:scrolled_chapter,
                        revision: library.draft,
                        configuration: {'fragment' => {'kind' => 'contentElements'}})

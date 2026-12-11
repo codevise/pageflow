@@ -75,9 +75,11 @@ module PageflowScrolled
       it 'is true if user is editor of library entry' do
         user = create(:user)
         account = create(:account, with_previewer: user)
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
-                       with_editor: user)
-        library = FragmentLibrary.shared_for_account(account)
+        library_entry = create(:entry, :fragment_library,
+                               type_name: 'scrolled',
+                               account:,
+                               with_editor: user)
+        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
 
         expect(FragmentLibraryPolicy.new(user, library).update?).to eq(true)
       end
@@ -85,8 +87,8 @@ module PageflowScrolled
       it 'is false if user is only previewer of library entry' do
         user = create(:user)
         account = create(:account, with_previewer: user)
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
-        library = FragmentLibrary.shared_for_account(account)
+        library_entry = create(:entry, :fragment_library, type_name: 'scrolled', account:)
+        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
 
         expect(FragmentLibraryPolicy.new(user, library).update?).to eq(false)
       end
@@ -94,7 +96,7 @@ module PageflowScrolled
       it 'is true for unpersisted library if user is account editor' do
         user = create(:user)
         account = create(:account, with_editor: user)
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.new(nil, account:)
 
         expect(FragmentLibraryPolicy.new(user, library).update?).to eq(true)
       end
@@ -102,14 +104,14 @@ module PageflowScrolled
       it 'is false for unpersisted library if user is account previewer' do
         user = create(:user)
         account = create(:account, with_previewer: user)
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.new(nil, account:)
 
         expect(FragmentLibraryPolicy.new(user, library).update?).to eq(false)
       end
 
       it 'is true for admin' do
         user = create(:user, :admin)
-        library = FragmentLibrary.shared_for_account(create(:account))
+        library = FragmentLibrary.new(nil, account: create(:account))
 
         expect(FragmentLibraryPolicy.new(user, library).update?).to eq(true)
       end

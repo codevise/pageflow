@@ -67,7 +67,7 @@ module PageflowScrolled
         account = create(:account)
         entry = create(:entry, type_name: 'scrolled', account:)
         section = create(:section, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.new(nil, account:)
 
         library.sections_fragments.extract_from(entry: Pageflow::DraftEntry.new(entry),
                                                 sections: [section],
@@ -82,7 +82,7 @@ module PageflowScrolled
         account = create(:account)
         entry = create(:entry, type_name: 'scrolled', account:, draft_attributes: {locale: 'de'})
         section = create(:section, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.new(nil, account:)
 
         library.sections_fragments.extract_from(entry: Pageflow::DraftEntry.new(entry),
                                                 sections: [section],

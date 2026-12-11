@@ -1740,11 +1740,11 @@ describe Admin::EntriesController do
   describe '#fragment_libraries' do
     render_views
 
-    it 'renders check boxes for libraries of account except default library' do
+    it 'renders check boxes for libraries of account' do
       user = create(:user)
       account = create(:account, with_publisher: user)
       entry = create(:entry, account:)
-      create(:entry, :fragment_library, account:, title: 'Default library')
+      create(:entry, :fragment_library, account:, title: 'First library')
       library = create(:entry, :fragment_library, account:, title: 'Other library',
                                                   assigned_to: entry)
       create(:entry, :fragment_library, title: 'Library of other account')
@@ -1756,17 +1756,15 @@ describe Admin::EntriesController do
         .to have_selector('#entry_fragment_library_entries_input label', text: 'Other library')
       expect(response.body)
         .to have_selector("input[type=checkbox][value='#{library.id}'][checked]")
-      expect(response.body).not_to have_text('Library of other account')
       expect(response.body)
-        .not_to have_selector('#entry_fragment_library_entries_input label',
-                              text: 'Default library')
+        .to have_selector('#entry_fragment_library_entries_input label', text: 'First library')
+      expect(response.body).not_to have_text('Library of other account')
     end
 
     it 'updates assigned libraries' do
       user = create(:user)
       account = create(:account, with_publisher: user)
       entry = create(:entry, account:)
-      create(:entry, :fragment_library, account:)
       create(:entry, :fragment_library, account:, assigned_to: entry)
       other_library = create(:entry, :fragment_library, account:)
 
@@ -1782,7 +1780,6 @@ describe Admin::EntriesController do
       user = create(:user)
       account = create(:account, with_publisher: user)
       entry = create(:entry, account:)
-      create(:entry, :fragment_library, account:)
       create(:entry, :fragment_library, account:, assigned_to: entry)
 
       sign_in(user, scope: :user)
@@ -1796,7 +1793,6 @@ describe Admin::EntriesController do
       user = create(:user)
       account = create(:account, with_publisher: user)
       entry = create(:entry, account:)
-      create(:entry, :fragment_library, account:)
       other_library = create(:entry, :fragment_library)
 
       sign_in(user, scope: :user)
@@ -1810,7 +1806,6 @@ describe Admin::EntriesController do
       user = create(:user)
       account = create(:account, with_editor: user)
       entry = create(:entry, account:)
-      create(:entry, :fragment_library, account:)
       library = create(:entry, :fragment_library, account:)
 
       sign_in(user, scope: :user)

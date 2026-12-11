@@ -80,47 +80,42 @@ module PageflowScrolled
       end
     end
 
-    describe '.shared_for_account' do
-      it 'returns oldest shared library of account' do
-        account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
-
-        library = FragmentLibrary.shared_for_account(account)
-
-        expect(library.id).to eq(entry.id)
-      end
-
+    describe '.suggestion_for' do
       it 'returns unpersisted library if account has none yet' do
         account = create(:account)
         create(:entry, type_name: 'scrolled', fragment_library: 'shared')
 
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.suggestion_for(account)
 
         expect(library).not_to be_persisted
         expect(library.account).to eq(account)
       end
+
+      it 'returns nil if account has library' do
+        account = create(:account)
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
+
+        expect(FragmentLibrary.suggestion_for(account)).to be_nil
+      end
     end
 
     describe '.available_for' do
-      it 'includes default library and libraries assigned to entry' do
+      it 'includes only libraries assigned to entry' do
         account = create(:account)
-        default_library_entry = create(:entry, :fragment_library, type_name: 'scrolled', account:)
-        assigned_library_entry = create(:entry, :fragment_library, type_name: 'scrolled', account:)
         create(:entry, :fragment_library, type_name: 'scrolled', account:)
         entry = create(:entry, type_name: 'scrolled', account:)
-        entry.fragment_library_entries << assigned_library_entry
+        assigned_library_entry = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                                   assigned_to: entry)
 
         libraries = FragmentLibrary.available_for(entry)
 
-        expect(libraries.map(&:id)).to eq([default_library_entry.id, assigned_library_entry.id])
+        expect(libraries.map(&:id)).to eq([assigned_library_entry.id])
       end
     end
 
     describe '.for_extraction' do
       it 'returns assigned library with given id' do
         account = create(:account)
-        create(:entry, :fragment_library, type_name: 'scrolled', account:)
         entry = create(:entry, type_name: 'scrolled', account:)
         library_entry = create(:entry, :fragment_library, type_name: 'scrolled', account:,
                                                           assigned_to: entry)
@@ -132,7 +127,6 @@ module PageflowScrolled
 
       it 'raises not found for library not assigned to entry' do
         account = create(:account)
-        create(:entry, :fragment_library, type_name: 'scrolled', account:)
         library_entry = create(:entry, :fragment_library, type_name: 'scrolled', account:)
         entry = create(:entry, type_name: 'scrolled', account:)
 
@@ -152,7 +146,6 @@ module PageflowScrolled
 
       it 'returns unpersisted library with given title' do
         account = create(:account)
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
         entry = create(:entry, type_name: 'scrolled', account:)
 
         library = FragmentLibrary.for_extraction(entry:, new_library_title: 'Election')
@@ -161,14 +154,24 @@ module PageflowScrolled
         expect(library.account).to eq(account)
       end
 
-      it 'falls back to oldest shared library of account' do
+      it 'falls back to unpersisted library with generated title' do
         account = create(:account)
-        library_entry = create(:entry, :fragment_library, type_name: 'scrolled', account:)
         entry = create(:entry, type_name: 'scrolled', account:)
 
         library = FragmentLibrary.for_extraction(entry:, library_id: '', new_library_title: ' ')
 
-        expect(library.id).to eq(library_entry.id)
+        expect(library).not_to be_persisted
+        expect(library.account).to eq(account)
+      end
+
+      it 'raises not found without library id and title if account has library' do
+        account = create(:account)
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
+        entry = create(:entry, type_name: 'scrolled', account:)
+
+        expect {
+          FragmentLibrary.for_extraction(entry:, library_id: '', new_library_title: ' ')
+        }.to raise_error(ActiveRecord::RecordNotFound)
       end
     end
 
@@ -182,7 +185,7 @@ module PageflowScrolled
 
       it 'creates shared library entry for account' do
         account = create(:account)
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.new(nil, account:)
 
         library.persist!(locale: 'en')
 
@@ -193,9 +196,8 @@ module PageflowScrolled
       end
 
       it 'keeps existing entry' do
-        account = create(:account)
-        entry = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
-        library = FragmentLibrary.shared_for_account(account)
+        entry = create(:entry, :fragment_library, type_name: 'scrolled')
+        library = FragmentLibrary.new(Pageflow::DraftEntry.new(entry))
 
         library.persist!(locale: 'en')
 
@@ -203,7 +205,7 @@ module PageflowScrolled
       end
 
       it 'uses generated title in given locale' do
-        library = FragmentLibrary.shared_for_account(create(:account))
+        library = FragmentLibrary.new(nil, account: create(:account))
 
         library.persist!(locale: 'de')
 
@@ -211,7 +213,7 @@ module PageflowScrolled
       end
 
       it 'falls back to English for other locales' do
-        library = FragmentLibrary.shared_for_account(create(:account))
+        library = FragmentLibrary.new(nil, account: create(:account))
 
         library.persist!(locale: 'fr')
 
@@ -237,13 +239,13 @@ module PageflowScrolled
         expect(source_library_entry.fragment_library_entries).to be_empty
       end
 
-      it 'does not assign default library to source entry' do
+      it 'assigns library with generated title to source entry' do
         entry = create(:entry, type_name: 'scrolled')
-        library = FragmentLibrary.shared_for_account(entry.account)
+        library = FragmentLibrary.for_extraction(entry:)
 
         library.persist!(locale: 'en', source_entry: entry)
 
-        expect(entry.fragment_library_entries).to be_empty
+        expect(entry.fragment_library_entries).to eq([library.entry.to_model])
       end
 
       it 'uses title of new library' do

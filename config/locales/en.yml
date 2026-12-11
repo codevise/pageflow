@@ -923,7 +923,7 @@ en:
         entries: Stories
         forever: "(unlimited)"
         fragment_libraries_form:
-          hint: Libraries offered in the editor in addition to the default fragment library.
+          hint: Libraries offered in the editor of this story.
           submit: Save
           title: 'Fragment libraries of "%{title}"'
         members: Members
@@ -968,7 +968,7 @@ en:
         none_addable_tooltip: No story available
         user_quota_exhausted: Your user quota is exhausted.
       entry_templates:
-        fragment_library_entries_hint: Libraries offered in new stories in addition to the default fragment library. Changes do not affect existing stories.
+        fragment_library_entries_hint: Libraries offered in the editor of new stories.
         page_title:
           edit: Edit story template for story type
           new: Create new story template for story type

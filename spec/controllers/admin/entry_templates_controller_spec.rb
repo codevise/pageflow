@@ -90,10 +90,10 @@ module Admin
         expect(response.body).not_to have_text('hay_stack')
       end
 
-      it 'displays fragment libraries of account except default library' do
+      it 'displays fragment libraries of account' do
         admin = create(:user, :admin)
         account = create(:account)
-        create(:entry, :fragment_library, account:, title: 'Default library')
+        create(:entry, :fragment_library, account:, title: 'First library')
         create(:entry, :fragment_library, account:, title: 'Other library')
         create(:entry, :fragment_library, title: 'Library of other account')
         sign_in(admin, scope: :user)
@@ -102,11 +102,11 @@ module Admin
 
         expect(response.body)
           .to have_selector('#entry_template_fragment_library_entries_input label',
+                            text: 'First library')
+        expect(response.body)
+          .to have_selector('#entry_template_fragment_library_entries_input label',
                             text: 'Other library')
         expect(response.body).not_to have_text('Library of other account')
-        expect(response.body)
-          .not_to have_selector('#entry_template_fragment_library_entries_input label',
-                                text: 'Default library')
       end
 
       it 'does not display fragment libraries of other entry type' do
@@ -115,8 +115,7 @@ module Admin
         end
         admin = create(:user, :admin)
         account = create(:account)
-        create(:entry, :fragment_library, account:, title: 'Default library')
-        create(:entry, :fragment_library, account:, title: 'Other library')
+        create(:entry, :fragment_library, account:, title: 'Library')
         sign_in(admin, scope: :user)
 
         get(:new, params: {site_id: account.default_site, entry_type_name: 'other'})
@@ -124,10 +123,9 @@ module Admin
         expect(response.body).not_to have_selector('#entry_template_fragment_library_entries_input')
       end
 
-      it 'does not display fragment libraries input if account has no other libraries' do
+      it 'does not display fragment libraries input if account has no libraries' do
         admin = create(:user, :admin)
         account = create(:account)
-        create(:entry, :fragment_library, account:, title: 'Default library')
         sign_in(admin, scope: :user)
 
         get(:new, params: {site_id: account.default_site, entry_type_name: 'paged'})
@@ -275,7 +273,6 @@ module Admin
 
       it 'assigns fragment libraries' do
         account = create(:account)
-        create(:entry, :fragment_library, account:)
         library = create(:entry, :fragment_library, account:)
 
         sign_in(create(:user, :admin), scope: :user)
@@ -295,7 +292,6 @@ module Admin
 
       it 'ignores fragment libraries that are not assignable' do
         account = create(:account)
-        default_library = create(:entry, :fragment_library, account:)
         library_of_other_account = create(:entry, :fragment_library)
         non_library_entry = create(:entry, account:)
 
@@ -306,8 +302,7 @@ module Admin
                entry_template: {
                  entry_type_name: 'paged',
                  theme_name: 'default',
-                 fragment_library_entry_ids: [default_library.id.to_s,
-                                              library_of_other_account.id.to_s,
+                 fragment_library_entry_ids: [library_of_other_account.id.to_s,
                                               non_library_entry.id.to_s]
                }
              })
@@ -525,7 +520,6 @@ module Admin
       it 'does not update fragment libraries if entry template is invalid' do
         account = create(:account)
         entry_template = create(:entry_template, site: account.default_site)
-        create(:entry, :fragment_library, account:)
         library = create(:entry, :fragment_library, account:)
 
         sign_in(create(:user, :admin), scope: :user)
@@ -546,7 +540,6 @@ module Admin
         user = create(:user)
         account = create(:account, with_editor: user)
         entry_template = create(:entry_template, site: account.default_site)
-        create(:entry, :fragment_library, account:)
         library = create(:entry, :fragment_library, account:)
 
         sign_in(user, scope: :user)

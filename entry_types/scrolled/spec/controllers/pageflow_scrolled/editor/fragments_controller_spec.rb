@@ -22,7 +22,8 @@ module PageflowScrolled
         user = create(:user)
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
         fragment = create(:scrolled_chapter, revision: library.draft,
                                              configuration: {'title' => 'Intro'})
 
@@ -38,7 +39,8 @@ module PageflowScrolled
         user = create(:user)
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
         fragment = create(:scrolled_chapter, revision: library.draft,
                                              configuration: {'title' => 'Intro'})
 
@@ -54,8 +56,11 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
-                                 with_editor: user)
+        library = create(:entry, :fragment_library,
+                         type_name: 'scrolled',
+                         account:,
+                         with_editor: user,
+                         assigned_to: entry)
         fragment = create(:scrolled_chapter, revision: library.draft)
 
         sign_in_and_lock(entry, user)
@@ -70,8 +75,11 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared',
-                                 with_previewer: user)
+        library = create(:entry, :fragment_library,
+                         type_name: 'scrolled',
+                         account:,
+                         with_previewer: user,
+                         assigned_to: entry)
         fragment = create(:scrolled_chapter, revision: library.draft,
                                              configuration: {'title' => 'Intro'})
 
@@ -86,7 +94,6 @@ module PageflowScrolled
         user = create(:user)
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
-        create(:entry, :fragment_library, type_name: 'scrolled', account:)
         library = create(:entry, :fragment_library, type_name: 'scrolled', account:)
         fragment = create(:scrolled_chapter, revision: library.draft,
                                              configuration: {'title' => 'Intro'})
@@ -133,7 +140,8 @@ module PageflowScrolled
         user = create(:user)
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
         chapter = create(:scrolled_chapter, revision: entry.draft)
 
         sign_in_and_lock(entry, user)
@@ -146,7 +154,8 @@ module PageflowScrolled
         user = create(:user)
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:)
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
         fragment = create(:scrolled_chapter, revision: library.draft,
                                              configuration: {'title' => 'Intro'})
 

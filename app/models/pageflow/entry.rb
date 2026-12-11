@@ -163,8 +163,7 @@ module Pageflow
     end
 
     def self.assignable_fragment_libraries(account:, type_name:)
-      libraries = fragment_libraries.where(account:, type_name:)
-      libraries.where.not(id: libraries.first)
+      fragment_libraries.where(account:, type_name:)
     end
 
     def self.ransackable_attributes(_auth_object = nil)

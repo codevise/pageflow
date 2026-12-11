@@ -13,16 +13,14 @@ module PageflowScrolled
       all.where(...)
     end
 
-    def self.shared_for_account(account)
-      entry = Pageflow::Entry.fragment_libraries.where(account:, type_name: 'scrolled').first
+    def self.suggestion_for(account)
+      return if Pageflow::Entry.fragment_libraries.exists?(account:, type_name: 'scrolled')
 
-      new(entry && Pageflow::DraftEntry.new(entry), account:)
+      new(nil, account:)
     end
 
     def self.available_for(entry)
-      where(account: entry.account,
-            id: [shared_for_account(entry.account).id,
-                 *entry.to_model.fragment_library_entry_ids])
+      where(account: entry.account, id: entry.to_model.fragment_library_entry_ids)
     end
 
     def self.for_extraction(entry:, library_id: nil, new_library_title: nil)
@@ -31,7 +29,7 @@ module PageflowScrolled
       elsif new_library_title.present?
         new(nil, account: entry.account, title: new_library_title.strip)
       else
-        shared_for_account(entry.account)
+        suggestion_for(entry.account) || raise(ActiveRecord::RecordNotFound)
       end
     end
 
@@ -73,7 +71,7 @@ module PageflowScrolled
       return if persisted?
 
       @entry = create_entry(locale:)
-      assign_to(source_entry) if source_entry && @new_title
+      assign_to(source_entry) if source_entry
     end
 
     private

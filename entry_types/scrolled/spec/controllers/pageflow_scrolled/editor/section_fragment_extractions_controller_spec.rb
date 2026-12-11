@@ -32,6 +32,32 @@ module PageflowScrolled
         expect(fragment.sections.map(&:configuration)).to match([include('layout' => 'left')])
       end
 
+      it 'assigns library with generated title to entry' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        section = create(:section, revision: entry.draft)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, sections: [section])
+
+        expect(entry.reload.fragment_library_entries).to eq([find_library(account)])
+      end
+
+      it 'does not create library with generated title if account has library' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        section = create(:section, revision: entry.draft)
+        create(:entry, :fragment_library, type_name: 'scrolled', account:)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, sections: [section])
+
+        expect(response.status).to eq(404)
+        expect(Pageflow::Entry.where(account:, fragment_library: 'shared').count).to eq(1)
+      end
+
       it 'stores category of fragment' do
         user = create(:user)
         account = create(:account, with_editor: user)
@@ -50,7 +76,6 @@ module PageflowScrolled
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         section = create(:section, revision: entry.draft)
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
         library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
                                                     assigned_to: entry)
 
@@ -66,7 +91,6 @@ module PageflowScrolled
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         section = create(:section, revision: entry.draft)
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
 
         sign_in_and_lock(entry, user)
         post_extraction(entry:, sections: [section], new_library_title: 'Election')
@@ -82,7 +106,6 @@ module PageflowScrolled
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         section = create(:section, revision: entry.draft)
-        create(:entry, :fragment_library, type_name: 'scrolled', account:)
 
         sign_in_and_lock(entry, user)
         post_extraction(entry:, sections: [section], new_library_title: 'Election')
@@ -124,7 +147,6 @@ module PageflowScrolled
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         section = create(:section, revision: entry.draft)
-        create(:entry, :fragment_library, type_name: 'scrolled', account:)
         library = create(:entry, :fragment_library, type_name: 'scrolled', account:)
 
         sign_in_and_lock(entry, user)
@@ -134,19 +156,6 @@ module PageflowScrolled
         expect(Chapter.all_for_revision(library.draft)).to be_empty
       end
 
-      it 'adds fragment to default library with given id' do
-        user = create(:user)
-        account = create(:account, with_editor: user)
-        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
-        section = create(:section, revision: entry.draft)
-        library = create(:entry, :fragment_library, type_name: 'scrolled', account:)
-
-        sign_in_and_lock(entry, user)
-        post_extraction(entry:, sections: [section], library_id: library.id)
-
-        expect(response.status).to eq(201)
-        expect(Chapter.all_for_revision(library.draft).count).to eq(1)
-      end
       it 'copies sections in document order' do
         user = create(:user)
         account = create(:account, with_editor: user)
@@ -186,14 +195,14 @@ module PageflowScrolled
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
         section = create(:section, revision: entry.draft)
-        library = create(:entry,
+        library = create(:entry, :fragment_library,
                          type_name: 'scrolled',
                          account:,
-                         fragment_library: 'shared',
-                         with_editor: user)
+                         with_editor: user,
+                         assigned_to: entry)
 
         sign_in_and_lock(entry, user)
-        post_extraction(entry:, sections: [section])
+        post_extraction(entry:, sections: [section], library_id: library.id)
 
         expect(response.status).to eq(201)
         expect(Chapter.all_for_revision(library.draft).count).to eq(1)
@@ -205,10 +214,11 @@ module PageflowScrolled
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
         section = create(:section, revision: entry.draft)
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
 
         sign_in_and_lock(entry, user)
-        post_extraction(entry:, sections: [section])
+        post_extraction(entry:, sections: [section], library_id: library.id)
 
         expect(response.status).to eq(403)
         expect(Chapter.all_for_revision(library.draft)).to be_empty

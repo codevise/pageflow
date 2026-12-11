@@ -8,9 +8,8 @@ module Pageflow
       Rake::Task.define_task(:environment)
     end
 
-    it 'assigns all libraries except default to entries of account' do
+    it 'assigns all libraries to entries of account' do
       account = create(:account)
-      create(:entry, :fragment_library, account:)
       library = create(:entry, :fragment_library, account:)
       other_library = create(:entry, :fragment_library, account:)
       entry = create(:entry, account:)
@@ -23,7 +22,6 @@ module Pageflow
     it 'assigns libraries to entry templates of account' do
       account = create(:account)
       entry_template = create(:entry_template, site: account.default_site)
-      create(:entry, :fragment_library, account:)
       library = create(:entry, :fragment_library, account:)
 
       run_task
@@ -70,7 +68,6 @@ module Pageflow
 
     it 'keeps existing assignments' do
       account = create(:account)
-      create(:entry, :fragment_library, account:)
       entry = create(:entry, account:)
       library = create(:entry, :fragment_library, account:, assigned_to: entry)
 

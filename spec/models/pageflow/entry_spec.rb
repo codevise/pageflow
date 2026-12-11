@@ -121,7 +121,6 @@ module Pageflow
         entry_template = create(:entry_template,
                                 site: account.default_site,
                                 entry_type_name: 'test')
-        create(:entry, :fragment_library, account:, type_name: 'test')
         library_entry = create(:entry, :fragment_library, account:, type_name: 'test',
                                                           assigned_to: entry_template)
 
@@ -139,7 +138,6 @@ module Pageflow
         entry_template = create(:entry_template,
                                 site: account.default_site,
                                 entry_type_name: 'test')
-        create(:entry, :fragment_library, account:, type_name: 'test')
         library_entry = create(:entry, :fragment_library, account:, type_name: 'test',
                                                           assigned_to: entry_template)
         library_entry.update!(account: other_account, site: other_account.default_site)
