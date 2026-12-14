@@ -1,4 +1,4 @@
-import '../frontend';
+import './frontend';
 import {contentElementWidths} from 'pageflow-scrolled/frontend';
 import {filePermaId, storiesOfContentElement} from 'pageflow-scrolled/spec/support/stories';
 
