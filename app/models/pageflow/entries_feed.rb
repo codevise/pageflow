@@ -25,6 +25,8 @@ module Pageflow
             .published_without_password_protection
             .where(pageflow_revisions: {locale:})
             .order('first_published_at DESC')
+            .limit(50)
+            .includes(:account, permalink: :directory)
         )
       end
     end

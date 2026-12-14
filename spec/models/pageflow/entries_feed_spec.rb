@@ -49,6 +49,32 @@ module Pageflow
       ).to eq(['Story Three', 'Story Two', 'Story One'])
     end
 
+    it 'contains only the 50 most recently published entries' do
+      site = create(:site, cname: 'pageflow.example.com')
+      create(:entry,
+             :published,
+             site:,
+             first_published_at: 1.year.ago,
+             published_revision_attributes: {
+               title: 'Oldest Story',
+               locale: 'en'
+             })
+      50.times do |i|
+        create(:entry,
+               :published,
+               site:,
+               first_published_at: i.days.ago,
+               published_revision_attributes: {
+                 title: "Story #{i}",
+                 locale: 'en'
+               })
+      end
+      feed = EntriesFeed.for(site:, locale: 'en')
+
+      expect(feed.entries.size).to eq(50)
+      expect(feed.entries.map(&:title)).not_to include('Oldest Story')
+    end
+
     it 'uses most recent publicated date for updated at' do
       site = create(:site, cname: 'pageflow.example.com')
       create(:entry,
