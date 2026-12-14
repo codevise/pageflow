@@ -480,8 +480,20 @@ describe('EntryOutlineView', () => {
 
     afterEach(() => FragmentLibrariesCollection.prototype.fetch.mockRestore());
 
+    it('does not let sections be marked without library to add to', () => {
+      const entry = createEntry({
+        chapters: [{id: 1, permaId: 100, position: 0}],
+        sections: [{id: 10, permaId: 1000, chapterId: 1}]
+      });
+
+      render(new EntryOutlineView({entry}));
+
+      expect(screen.queryByRole('button', {name: 'Mark section'})).toBeNull();
+    });
+
     it('lets sections be marked', async () => {
       const entry = createEntry({
+        entryAttributes: {authorizations: {add_to_fragment_libraries: true}},
         chapters: [{id: 1, permaId: 100, position: 0}],
         sections: [{id: 10, permaId: 1000, chapterId: 1}]
       });
@@ -496,6 +508,9 @@ describe('EntryOutlineView', () => {
 
     function createEntryWithSections() {
       return createEntry({
+        entryAttributes: {
+          authorizations: {create_fragment_library: true, add_to_fragment_libraries: true}
+        },
         chapters: [{id: 1, permaId: 100, position: 0}],
         sections: [
           {id: 10, permaId: 1000, chapterId: 1, position: 0},
@@ -556,6 +571,7 @@ describe('EntryOutlineView', () => {
 
     it('ends section selection when switching storyline tabs', async () => {
       const entry = createEntry({
+        entryAttributes: {authorizations: {add_to_fragment_libraries: true}},
         storylines: [
           {id: 10, permaId: 200, position: 0, role: 'main'},
           {id: 11, permaId: 201, position: 1, configuration: {}}

@@ -13,8 +13,7 @@ module Dom
 
       def edit_entry_link
         within(node) do
-          find_link(I18n.t('active_admin.edit_model',
-                           model: I18n.t('activerecord.models.entry.one')))
+          find('.entry_actions [data-rel=edit]')
         end
       end
 
@@ -32,8 +31,7 @@ module Dom
 
       def delete_entry_link
         within(node) do
-          find_link(I18n.t('active_admin.delete_model',
-                           model: I18n.t('activerecord.models.entry.one')))
+          find('.entry_actions [data-rel=delete]')
         end
       end
 
@@ -45,13 +43,13 @@ module Dom
 
       def depublish_button
         within(node) do
-          find('[data-rel=depublish]')
+          find('.entry_actions [data-rel=depublish]')
         end
       end
 
       def duplicate_button
         within(node) do
-          find('[data-rel=duplicate]')
+          find('.entry_actions [data-rel=duplicate]')
         end
       end
 

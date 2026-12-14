@@ -92,8 +92,16 @@ describe('EditContentElementView', () => {
       expect(listener).toHaveBeenCalledWith(view.model);
     });
 
-    function createView() {
-      const entry = createEntry({contentElements: [{id: 1, typeName: 'textBlock'}]});
+    function createView({canAddToFragmentLibraries = true} = {}) {
+      const entry = createEntry({
+        contentElements: [{id: 1, typeName: 'textBlock'}],
+        entryAttributes: {
+          authorizations: {
+            create_fragment_library: true,
+            add_to_fragment_libraries: canAddToFragmentLibraries
+          }
+        }
+      });
       editor.contentElementTypes.register('textBlock', {});
 
       return new EditContentElementView({
@@ -114,6 +122,13 @@ describe('EditContentElementView', () => {
       useFakeFeatures('editor', ['fragments']);
 
       afterEach(() => jest.restoreAllMocks());
+
+      it('does not offer adding content element without library to add to', () => {
+        const view = createView({canAddToFragmentLibraries: false});
+
+        expect(view.getActionsMenuItems().map(item => item.get('label')))
+          .not.toContain('Add to shared fragments');
+      });
 
       it('offers adding content element to shared fragments', async () => {
         jest.spyOn(ExtractFragmentDialogView, 'show').mockImplementation(() => {});

@@ -30,7 +30,7 @@ module PageflowScrolled
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
         chapter = create(:scrolled_chapter, revision: entry.draft)
-        fragment = create_fragment(account:, section_count: 2)
+        fragment = create_fragment(account:, section_count: 2, assigned_to: entry)
 
         sign_in_and_lock(entry, user)
         post_insertion(entry:, chapter:, fragment:)
@@ -45,7 +45,7 @@ module PageflowScrolled
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
         chapter = create(:scrolled_chapter, revision: entry.draft)
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
         create(:content_element, :heading, section: fragment.sections.first)
 
         sign_in_and_lock(entry, user)
@@ -60,7 +60,7 @@ module PageflowScrolled
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
                                with_feature: 'fragments')
         chapter = create(:scrolled_chapter, revision: entry.draft)
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
         fragment.update!(configuration: {'fragment' => {'kind' => 'contentElements'}})
 
         sign_in_and_lock(entry, user)
@@ -84,6 +84,21 @@ module PageflowScrolled
         expect(response.status).to eq(404)
       end
 
+      it 'responds with not found for library not assigned to entry' do
+        user = create(:user)
+        account = create(:account, with_previewer: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_editor: user,
+                               with_feature: 'fragments')
+        chapter = create(:scrolled_chapter, revision: entry.draft)
+        fragment = create_fragment(account:)
+
+        sign_in_and_lock(entry, user)
+        post_insertion(entry:, chapter:, fragment:)
+
+        expect(response.status).to eq(404)
+        expect(chapter.sections.count).to eq(0)
+      end
+
       it 'responds with not found for library the user may not use files of' do
         user = create(:user)
         account = create(:account, with_previewer: user)
@@ -103,7 +118,7 @@ module PageflowScrolled
         account = create(:account, with_previewer: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_editor: user)
         chapter = create(:scrolled_chapter, revision: entry.draft)
-        fragment = create_fragment(account:)
+        fragment = create_fragment(account:, assigned_to: entry)
 
         sign_in_and_lock(entry, user)
         post_insertion(entry:, chapter:, fragment:)
@@ -113,8 +128,9 @@ module PageflowScrolled
       end
     end
 
-    def create_fragment(account:, section_count: 1, fragment_library: 'shared')
-      library = create(:entry, type_name: 'scrolled', account:, fragment_library:)
+    def create_fragment(account:, section_count: 1, fragment_library: 'shared', assigned_to: nil)
+      library = create(:entry, :fragment_library,
+                       type_name: 'scrolled', account:, fragment_library:, assigned_to:)
       chapter = create(:scrolled_chapter, revision: library.draft)
       section_count.times { |position| create(:section, chapter:, position:) }
       chapter

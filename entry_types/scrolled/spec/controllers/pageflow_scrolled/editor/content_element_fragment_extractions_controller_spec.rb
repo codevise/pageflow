@@ -19,7 +19,7 @@ module PageflowScrolled
 
       it 'copies content elements into fragment of library' do
         user = create(:user)
-        account = create(:account, with_editor: user)
+        account = create(:account, with_publisher: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         section = create(:section, revision: entry.draft)
         heading = create(:content_element, :heading, section:, position: 0)
@@ -38,7 +38,7 @@ module PageflowScrolled
 
       it 'stores category of fragment' do
         user = create(:user)
-        account = create(:account, with_editor: user)
+        account = create(:account, with_publisher: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         content_element = create(:content_element, revision: entry.draft)
 
@@ -54,8 +54,8 @@ module PageflowScrolled
         account = create(:account, with_editor: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         content_element = create(:content_element, revision: entry.draft)
-        create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
-        library = create(:entry, type_name: 'scrolled', account:, fragment_library: 'shared')
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:,
+                                                    assigned_to: entry)
 
         sign_in_and_lock(entry, user)
         post_extraction(entry:, content_elements: [content_element], library_id: library.id)
@@ -66,7 +66,7 @@ module PageflowScrolled
 
       it 'creates new library with given title' do
         user = create(:user)
-        account = create(:account, with_editor: user)
+        account = create(:account, with_publisher: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         content_element = create(:content_element, revision: entry.draft)
 
@@ -77,6 +77,20 @@ module PageflowScrolled
         library = Pageflow::Entry.find_by(account:, title: 'Election')
         expect(response.status).to eq(201)
         expect(Chapter.all_for_revision(library.draft).count).to eq(1)
+      end
+
+      it 'assigns new library to entry' do
+        user = create(:user)
+        account = create(:account, with_publisher: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        content_element = create(:content_element, revision: entry.draft)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, content_elements: [content_element],
+                        new_library_title: 'Election')
+
+        library = Pageflow::Entry.find_by(account:, title: 'Election')
+        expect(entry.reload.fragment_library_entries).to eq([library])
       end
 
       it 'responds with not found for library of other account' do
@@ -93,9 +107,23 @@ module PageflowScrolled
         expect(Chapter.all_for_revision(library.draft)).to be_empty
       end
 
-      it 'copies content elements in document order' do
+      it 'responds with not found for library not assigned to entry' do
         user = create(:user)
         account = create(:account, with_editor: user)
+        entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
+        content_element = create(:content_element, revision: entry.draft)
+        library = create(:entry, :fragment_library, type_name: 'scrolled', account:)
+
+        sign_in_and_lock(entry, user)
+        post_extraction(entry:, content_elements: [content_element], library_id: library.id)
+
+        expect(response.status).to eq(404)
+        expect(Chapter.all_for_revision(library.draft)).to be_empty
+      end
+
+      it 'copies content elements in document order' do
+        user = create(:user)
+        account = create(:account, with_publisher: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         chapter = create(:scrolled_chapter, revision: entry.draft)
         first_section = create(:section, chapter:, position: 0)
@@ -126,7 +154,7 @@ module PageflowScrolled
 
       it 'responds with not found for content element of other entry' do
         user = create(:user)
-        account = create(:account, with_editor: user)
+        account = create(:account, with_publisher: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
         other_entry = create(:entry, type_name: 'scrolled', account:)
         content_element = create(:content_element, revision: entry.draft)
@@ -141,7 +169,7 @@ module PageflowScrolled
 
       it 'responds with not found without content elements' do
         user = create(:user)
-        account = create(:account, with_editor: user)
+        account = create(:account, with_publisher: user)
         entry = create(:entry, type_name: 'scrolled', account:, with_feature: 'fragments')
 
         sign_in_and_lock(entry, user)

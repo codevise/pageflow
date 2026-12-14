@@ -29,11 +29,8 @@ module PageflowScrolled
     def update?
       return true if @user.admin?
 
-      if @library.persisted?
-        entry_role_query.has_at_least_role?(:editor)
-      else
-        Pageflow::AccountRoleQuery.new(@user, @library.account).has_at_least_role?(:editor)
-      end
+      entry_policy = Pageflow::EntryPolicy.new(@user, @library.entry)
+      @library.persisted? ? entry_policy.edit? : entry_policy.create?
     end
 
     private

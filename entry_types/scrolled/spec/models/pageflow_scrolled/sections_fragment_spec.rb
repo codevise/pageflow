@@ -12,7 +12,7 @@ module PageflowScrolled
                                           configuration: {'layout' => 'right'})
         create(:content_element, :heading, section: second_section)
         library_entry = create(:entry, type_name: 'scrolled', fragment_library: 'shared')
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
+        library = FragmentLibrary.new(library_entry)
         fragment = SectionsFragment.create(library, title: 'Intro', category: nil)
 
         fragment.copy_from(entry: Pageflow::DraftEntry.new(entry),
@@ -32,7 +32,7 @@ module PageflowScrolled
         entry = create(:entry, type_name: 'scrolled')
         chapter = create(:scrolled_chapter, revision: entry.draft)
         create(:section, chapter:, position: 0)
-        library = FragmentLibrary.new(Pageflow::DraftEntry.new(library_entry))
+        library = FragmentLibrary.new(library_entry)
 
         sections = library.sections_fragments.find(fragment_chapter.perma_id)
                           .copy_to(entry: Pageflow::DraftEntry.new(entry), chapter:)

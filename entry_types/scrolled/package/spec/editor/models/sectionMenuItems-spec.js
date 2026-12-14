@@ -384,8 +384,11 @@ describe('SectionMenuItems', () => {
 
     afterEach(() => jest.restoreAllMocks());
 
-    function createMenuItem(extraction) {
-      const entry = createEntry({sections: [{id: 1}, {id: 2}]});
+    function createMenuItem(extraction, {canCreateFragmentLibrary = true} = {}) {
+      const entry = createEntry({
+        sections: [{id: 1}, {id: 2}],
+        entryAttributes: {authorizations: {create_fragment_library: canCreateFragmentLibrary}}
+      });
       entry.extractSectionsToFragmentLibrary = jest.fn().mockReturnValue(extraction);
       const sections = [entry.sections.get(1), entry.sections.get(2)];
 
@@ -461,6 +464,20 @@ describe('SectionMenuItems', () => {
       }));
     });
 
+    it('tells dialog whether user may create library', async () => {
+      const {menuItem} = createMenuItem(pendingExtraction(), {canCreateFragmentLibrary: false});
+      FragmentLibrariesCollection.prototype.fetch.mockImplementation(function() {
+        this.set([{id: 5, canUpdate: true, collections: emptyCollections()}]);
+        return Promise.resolve();
+      });
+
+      await menuItem.selected();
+
+      expect(ExtractFragmentDialogView.show).toHaveBeenCalledWith(expect.objectContaining({
+        canCreateLibrary: false
+      }));
+    });
+
     it('passes category and library to extraction', async () => {
       const {entry, sections, menuItem} = createMenuItem(pendingExtraction());
 
@@ -498,6 +515,10 @@ describe('SectionMenuItems', () => {
       expect(errors).toEqual(['Not allowed.']);
       app.off('error');
     });
+
+    function emptyCollections() {
+      return {chapters: [], sections: [], contentElements: []};
+    }
   });
 
   describe('createSectionMenuItems', () => {
@@ -521,8 +542,19 @@ describe('SectionMenuItems', () => {
     describe('with fragments feature', () => {
       useFakeFeatures('editor', ['fragments']);
 
-      it('offers adding section to shared fragments', () => {
+      it('does not offer adding section without library to add to', () => {
         const entry = createEntry({sections: [{id: 1}]});
+
+        const items = createSectionMenuItems({entry, section: entry.sections.get(1)});
+
+        expect(items.map(item => item.get('label'))).not.toContain('Add to shared fragments');
+      });
+
+      it('offers adding section to shared fragments', () => {
+        const entry = createEntry({
+          sections: [{id: 1}],
+          entryAttributes: {authorizations: {add_to_fragment_libraries: true}}
+        });
 
         const items = createSectionMenuItems({entry, section: entry.sections.get(1)});
         const item = items.find(item => item.get('label') === 'Add to shared fragments');
@@ -531,7 +563,10 @@ describe('SectionMenuItems', () => {
       });
 
       it('separates adding to shared fragments instead of copy permalink item', () => {
-        const entry = createEntry({sections: [{id: 1}]});
+        const entry = createEntry({
+          sections: [{id: 1}],
+          entryAttributes: {authorizations: {add_to_fragment_libraries: true}}
+        });
 
         const items = createSectionMenuItems({entry, section: entry.sections.get(1)});
 

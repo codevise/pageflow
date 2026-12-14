@@ -67,7 +67,7 @@ module PageflowScrolled
         account = create(:account)
         entry = create(:entry, type_name: 'scrolled', account:)
         section = create(:section, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.new(nil, account:)
 
         library.sections_fragments.extract_from(entry: Pageflow::DraftEntry.new(entry),
                                                 sections: [section],
@@ -75,21 +75,21 @@ module PageflowScrolled
                                                 category: nil)
 
         expect(library).to be_persisted
-        expect(library.entry.to_model).to have_attributes(account:, fragment_library: 'shared')
+        expect(library.entry).to have_attributes(account:, fragment_library: 'shared')
       end
 
       it 'uses locale of entry for title of new library' do
         account = create(:account)
         entry = create(:entry, type_name: 'scrolled', account:, draft_attributes: {locale: 'de'})
         section = create(:section, revision: entry.draft)
-        library = FragmentLibrary.shared_for_account(account)
+        library = FragmentLibrary.new(nil, account:)
 
         library.sections_fragments.extract_from(entry: Pageflow::DraftEntry.new(entry),
                                                 sections: [section],
                                                 title: nil,
                                                 category: nil)
 
-        expect(library.entry.to_model.title)
+        expect(library.entry.title)
           .to eq(FragmentLibrary.default_title(locale: 'de'))
       end
 
@@ -159,7 +159,7 @@ module PageflowScrolled
     end
 
     def library_for(entry)
-      FragmentLibrary.new(Pageflow::DraftEntry.new(entry))
+      FragmentLibrary.new(entry)
     end
   end
 end

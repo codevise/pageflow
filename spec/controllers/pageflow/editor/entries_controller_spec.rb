@@ -303,6 +303,31 @@ module Pageflow
         expect(response.body).to include_json(entry: {fragment_library: 'shared'})
       end
 
+      it 'renders that account publishers may create fragment libraries' do
+        user = create(:user)
+        account = create(:account, with_publisher: user)
+        entry = create(:entry, account:)
+
+        sign_in(user, scope: :user)
+        get(:seed, params: {id: entry}, format: 'json')
+
+        expect(response.body)
+          .to include_json(entry: {authorizations: {create_fragment_library: true}})
+      end
+
+      it 'renders that account editors may add to assigned fragment libraries' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        entry = create(:entry, account:)
+        create(:entry, :fragment_library, account:, assigned_to: entry)
+
+        sign_in(user, scope: :user)
+        get(:seed, params: {id: entry}, format: 'json')
+
+        expect(response.body)
+          .to include_json(entry: {authorizations: {add_to_fragment_libraries: true}})
+      end
+
       it 'renders structured_data_type_name' do
         user = create(:user)
         entry = create(:entry, with_editor: user)

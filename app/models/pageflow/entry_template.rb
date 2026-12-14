@@ -2,11 +2,12 @@ module Pageflow
   class EntryTemplate < ApplicationRecord # rubocop:todo Style/Documentation
     include ThemeReferencer
     include SerializedConfiguration
+    include FragmentLibraryAssignee
 
     serialize :default_share_providers, coder: JSON
 
     belongs_to :site
-    delegate :enabled_feature_names, to: :site
+    delegate :account, :enabled_feature_names, to: :site
 
     has_many :widgets, as: :subject, dependent: :destroy
 
@@ -32,6 +33,10 @@ module Pageflow
     def copy_defaults_to(revision)
       widgets.copy_all_to(revision)
       copy_attributes_to(revision)
+    end
+
+    def copy_fragment_libraries_to(entry)
+      entry.assign_fragment_library_entries(fragment_library_entries.select(:id))
     end
 
     def share_providers=(share_providers)

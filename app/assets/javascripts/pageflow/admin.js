@@ -4,5 +4,6 @@
 //= require iscroll
 
 //= require ./admin/accounts
+//= require ./admin/dropdown_menus
 //= require ./admin/entries
 //= require ./admin/users

@@ -52,7 +52,7 @@ module PageflowScrolled
       end
 
       def find(perma_id)
-        chapter = Chapter.all_for_revision(@library.entry.draft).find_by!(perma_id:)
+        chapter = Chapter.all_for_revision(@library.revision).find_by!(perma_id:)
         fragment = Fragment.for(@library, chapter)
 
         raise ActiveRecord::RecordNotFound unless fragment && (!@type || fragment.is_a?(@type))
@@ -62,7 +62,7 @@ module PageflowScrolled
 
       def extract_from(entry:, title:, category:, **items)
         ActiveRecord::Base.transaction do
-          @library.persist!(locale: entry.locale)
+          @library.persist!(locale: entry.locale, source_entry: entry)
 
           @type.create(@library, title:, category:).tap do |fragment|
             fragment.copy_from(entry:, **items)

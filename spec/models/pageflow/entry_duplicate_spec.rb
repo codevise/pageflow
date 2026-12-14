@@ -135,6 +135,27 @@ module Pageflow
         expect(duplicate.fragment_library).to eq('shared')
       end
 
+      it 'copies assigned fragment libraries' do
+        account = create(:account)
+        entry = create(:entry, account:)
+        library_entry = create(:entry, :fragment_library, account:, assigned_to: entry)
+
+        duplicate = EntryDuplicate.of(entry).create!
+
+        expect(duplicate.fragment_library_entries).to eq([library_entry])
+      end
+
+      it 'does not copy fragment libraries when duplicating into other account' do
+        account = create(:account)
+        other_account = create(:account)
+        entry = create(:entry, account:)
+        create(:entry, :fragment_library, account:, assigned_to: entry)
+
+        duplicate = EntryDuplicate.of(entry, attributes: {account: other_account}).create!
+
+        expect(duplicate.fragment_library_entries).to be_empty
+      end
+
       it 'creates a permalink in same directory if original has one' do
         entry = create(
           :entry,

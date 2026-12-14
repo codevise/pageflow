@@ -25,6 +25,7 @@ module Pageflow
 
         copy_draft
         copy_memberships if copy_memberships?
+        copy_fragment_library_assignments
 
         true
       end
@@ -69,6 +70,10 @@ module Pageflow
       memberships_of_target_account_members.each do |membership|
         Membership.create!(user: membership.user, role: membership.role.to_sym, entity: new_entry)
       end
+    end
+
+    def copy_fragment_library_assignments
+      new_entry.assign_fragment_library_entries(original_entry.fragment_library_entry_ids)
     end
 
     def memberships_of_target_account_members

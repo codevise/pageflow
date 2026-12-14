@@ -1,0 +1,18 @@
+<%= admin_form_for(entry,
+                   as: :entry,
+                   url: fragment_libraries_admin_entry_path(entry),
+                   method: :patch,
+                   html: {class: 'pageflow_entry'}) do |f| %>
+  <%= f.inputs do %>
+    <%= f.input :fragment_library_entries,
+                as: :check_boxes,
+                label: false,
+                collection: entry.assignable_fragment_library_entries.map { |library| [library.title, library.id] },
+                hint: t('pageflow.admin.entries.fragment_libraries_form.hint') %>
+  <% end %>
+
+  <%= f.actions do %>
+    <%= f.action(:submit, label: t('pageflow.admin.entries.fragment_libraries_form.submit')) %>
+    <%= f.action(:cancel, as: :link, url: admin_entry_path(entry)) %>
+  <% end %>
+<% end %>

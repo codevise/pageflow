@@ -576,6 +576,10 @@ export const ScrolledEntry = Entry.extend({
 
   isFragmentLibrary() {
     return !!this.get('fragment_library');
+  },
+
+  canExtractFragments() {
+    return features.isEnabled('fragments') && this.isAuthorized('add_to_fragment_libraries');
   }
 });
 

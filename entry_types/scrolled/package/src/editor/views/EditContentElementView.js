@@ -1,5 +1,4 @@
 import {EditConfigurationView} from 'pageflow/editor';
-import {features} from 'pageflow/frontend';
 
 import {
   DestroyContentElementMenuItem,
@@ -42,7 +41,7 @@ export const EditContentElementView = EditConfigurationView.extend({
         contentElement: this.model,
         entry: this.options.entry
       }),
-      ...(features.isEnabled('fragments') ?
+      ...(this.options.entry.canExtractFragments() ?
           [new ExtractContentElementsFragmentMenuItem({}, {
             entry: this.options.entry,
             items: [{id: this.model.id}]

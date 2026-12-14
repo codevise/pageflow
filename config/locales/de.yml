@@ -214,6 +214,7 @@ de:
         default_locale: Standard-Sprache
         default_publisher: Standard-Herausgeber
         default_share_providers: Standard-Share-Links
+        fragment_library_entries: Fragmentbibliotheken
         entry_type_name: Beitrags-Typ
         theme_name: Theme
       pageflow/folder:
@@ -826,6 +827,9 @@ de:
         no_entries: Keine Beiträge
         no_members: Keine Benutzer
         site_defaults_inline_help: Die folgenden Einstellungen werden als Standard für neue Beiträge des Kontos verwendet. Änderungen wirken sich nicht auf existierende Beiträge aus.
+      action_menu_items:
+        entry:
+          fragment_libraries: Fragmentbibliotheken
       comment_notifications:
         account:
           assigned_entries: Standard für Beiträge, denen sie als Mitglied zugeordnet
@@ -858,6 +862,7 @@ de:
           other_entries: Standard für Beiträge, denen ich nicht als Mitglied zugeordnet
             bin
       entries:
+        actions_menu: Aktionen
         add_folder: Ordner hinzufügen
         comments:
           notification_level:
@@ -921,6 +926,10 @@ de:
         embed_code_hint: Bette den veröffentlichten Pageflow auf einer Website ein.
         entries: Beiträge
         forever: "(unbegrenzt)"
+        fragment_libraries_form:
+          hint: Bibliotheken, die im Editor dieses Beitrags angeboten werden.
+          submit: Speichern
+          title: 'Fragmentbibliotheken von "%{title}"'
         members: Mitglieder
         no_members: Es sind keine Redakteure zugeordnet.
         no_revisions: Bisher keine Revisionen
@@ -963,6 +972,7 @@ de:
         none_addable_tooltip: Kein Beitrag verfügbar
         user_quota_exhausted: Dein Benutzerkontingent ist erschöpft.
       entry_templates:
+        fragment_library_entries_hint: Bibliotheken, die im Editor neuer Beiträge angeboten werden.
         page_title:
           edit: Beitragsvorlage bearbeiten für Beitrags-Typ
           new: Beitragsvorlage erstellen für Beitrags-Typ

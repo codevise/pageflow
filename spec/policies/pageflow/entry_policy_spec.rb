@@ -112,6 +112,33 @@ module Pageflow
                     topic: -> { create(:entry) }
 
     it_behaves_like 'a membership-based permission that',
+                    allows: :publisher,
+                    but_forbids: :editor,
+                    of_account: ->(topic) { topic.account },
+                    to: :assign_fragment_libraries,
+                    topic: -> { create(:entry) }
+
+    it_behaves_like 'a membership-based permission that',
+                    forbids: :manager,
+                    of_entry: ->(topic) { topic },
+                    to: :assign_fragment_libraries,
+                    topic: -> { create(:entry) }
+
+    it_behaves_like 'a membership-based permission that',
+                    allows: :publisher,
+                    but_forbids: :editor,
+                    of_account: ->(topic) { topic.account },
+                    to: :create_fragment_library,
+                    topic: -> { create(:entry) }
+
+    it_behaves_like 'a membership-based permission that',
+                    allows: :publisher,
+                    but_forbids: :editor,
+                    of_account: ->(topic) { topic.account },
+                    to: :add_to_fragment_libraries,
+                    topic: -> { create(:entry) }
+
+    it_behaves_like 'a membership-based permission that',
                     allows: :editor,
                     but_forbids: :previewer,
                     of_entry_or_its_account: ->(topic) { topic },
@@ -230,6 +257,66 @@ module Pageflow
         policy = EntryPolicy.new(user, entry)
 
         expect(policy).not_to permit_action(:publish)
+      end
+    end
+
+    describe 'assign_fragment_libraries?' do
+      it 'does not allow assigning libraries to fragment library' do
+        entry = create(:entry, :fragment_library)
+        user = create(:user, :manager, on: entry.account)
+
+        policy = EntryPolicy.new(user, entry)
+
+        expect(policy).not_to permit_action(:assign_fragment_libraries)
+      end
+    end
+
+    describe 'add_to_fragment_libraries?' do
+      it 'allows account editors if assigned library is present' do
+        account = create(:account)
+        entry = create(:entry, account:)
+        create(:entry, :fragment_library, account:, assigned_to: entry)
+        user = create(:user, :editor, on: account)
+
+        policy = EntryPolicy.new(user, entry)
+
+        expect(policy).to permit_action(:add_to_fragment_libraries)
+      end
+
+      it 'does not allow account editors if library is not assigned' do
+        account = create(:account)
+        entry = create(:entry, account:)
+        create(:entry, :fragment_library, account:)
+        user = create(:user, :editor, on: account)
+
+        policy = EntryPolicy.new(user, entry)
+
+        expect(policy).not_to permit_action(:add_to_fragment_libraries)
+      end
+
+      it 'does not allow entry editors who cannot edit assigned library' do
+        account = create(:account)
+        entry = create(:entry, account:)
+        create(:entry, :fragment_library, account:, assigned_to: entry)
+        user = create(:user, :previewer, on: account)
+        create(:membership, user:, entity: entry, role: :editor)
+
+        policy = EntryPolicy.new(user, entry)
+
+        expect(policy).not_to permit_action(:add_to_fragment_libraries)
+      end
+
+      it 'does not allow account editors if assigned library moved to other account' do
+        user = create(:user)
+        account = create(:account, with_editor: user)
+        other_account = create(:account, with_editor: user)
+        entry = create(:entry, account:)
+        library = create(:entry, :fragment_library, account:, assigned_to: entry)
+        library.update_column(:account_id, other_account.id)
+
+        policy = EntryPolicy.new(user, entry)
+
+        expect(policy).not_to permit_action(:add_to_fragment_libraries)
       end
     end
 

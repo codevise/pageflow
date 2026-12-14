@@ -6,6 +6,7 @@ module Pageflow
     include FeatureTarget
     include EntryPublicationStates
     include Permalinkable
+    include FragmentLibraryAssignee
     include SerializationBlacklist
     include Translatable
 
@@ -42,6 +43,11 @@ module Pageflow
 
     has_one :edit_lock, dependent: :destroy
 
+    has_many :assignments_as_fragment_library,
+             class_name: 'Pageflow::FragmentLibraryAssignment',
+             foreign_key: :library_entry_id,
+             dependent: :delete_all
+
     has_secure_password validations: false
 
     validates :account, :site, presence: true
@@ -50,6 +56,8 @@ module Pageflow
     validate :folder_belongs_to_same_account
 
     scope :editing, -> { joins(:edit_lock).merge(Pageflow::EditLock.active) }
+
+    scope :fragment_libraries, -> { where(fragment_library: 'shared').order(:id) }
 
     scope(:include_account_name,
           lambda do
@@ -62,6 +70,7 @@ module Pageflow
       create_draft!
       create_default_revision_components
       entry_template.copy_defaults_to(draft)
+      entry_template.copy_fragment_libraries_to(self) unless fragment_library?
     end
 
     def entry_template
@@ -72,6 +81,10 @@ module Pageflow
 
     def entry_type
       Pageflow.config.entry_types.find_by_name!(type_name)
+    end
+
+    def assignable_fragment_library_entries
+      fragment_library? ? Entry.none : super
     end
 
     def edit_lock
@@ -147,6 +160,10 @@ module Pageflow
 
     def default_permalink_slug
       title.to_s.parameterize
+    end
+
+    def self.assignable_fragment_libraries(account:, type_name:)
+      fragment_libraries.where(account:, type_name:)
     end
 
     def self.ransackable_attributes(_auth_object = nil)

@@ -161,6 +161,70 @@ describe Admin::EntriesController do
       )
     end
 
+    it 'renders entry actions in a drop down menu' do
+      user = create(:user)
+      entry = create(:entry, account: create(:account, with_manager: user))
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body)
+        .to have_selector('.action_items .entry_actions .dropdown_menu_list ' \
+                          "a[href='#{edit_admin_entry_path(entry)}']")
+      expect(response.body)
+        .to have_selector('.entry_actions .dropdown_menu_list [data-rel=duplicate]')
+      expect(response.body)
+        .to have_selector('.entry_actions .dropdown_menu_list [data-rel=delete]')
+    end
+
+    it 'renders depublish item in drop down menu for published entry' do
+      user = create(:user)
+      entry = create(:entry, :published, with_publisher: user)
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body)
+        .to have_selector('.entry_actions .dropdown_menu_list [data-rel=depublish]')
+    end
+
+    it 'does not render entry actions as separate action items' do
+      user = create(:user)
+      entry = create(:entry, :published, account: create(:account, with_manager: user))
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body).not_to have_selector('.action_items > .action_item > a.duplicate')
+      expect(response.body).not_to have_selector('.action_items form.depublish')
+      expect(response.body)
+        .not_to have_selector('.action_items > .action_item > ' \
+                              "a[href='#{edit_admin_entry_path(entry)}']")
+    end
+
+    it 'leaves out items the user is not authorized for' do
+      user = create(:user)
+      entry = create(:entry, :published, with_editor: user)
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body).to have_selector('.entry_actions')
+      expect(response.body).not_to have_selector('.entry_actions [data-rel=depublish]')
+      expect(response.body).not_to have_selector('.entry_actions [data-rel=duplicate]')
+      expect(response.body).not_to have_selector('.entry_actions [data-rel=delete]')
+    end
+
+    it 'leaves out the drop down menu if no items are available' do
+      user = create(:user)
+      entry = create(:entry, with_previewer: user)
+
+      sign_in(user, scope: :user)
+      get(:show, params: {id: entry.id})
+
+      expect(response.body).not_to have_selector('.entry_actions')
+    end
+
     it 'leaves out the comment notifications drop down where commenting is off' do
       user = create(:user)
       entry = create(:entry, with_previewer: user)
@@ -1670,6 +1734,110 @@ describe Admin::EntriesController do
       expect {
         post(:snapshot, params: {id: entry.id})
       }.to(change { entry.revisions.count })
+    end
+  end
+
+  describe '#fragment_libraries' do
+    render_views
+
+    it 'renders check boxes for libraries of account' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:, title: 'First library')
+      library = create(:entry, :fragment_library, account:, title: 'Other library',
+                                                  assigned_to: entry)
+      create(:entry, :fragment_library, title: 'Library of other account')
+
+      sign_in(user, scope: :user)
+      get(:fragment_libraries, params: {id: entry.id})
+
+      expect(response.body)
+        .to have_selector('#entry_fragment_library_entries_input label', text: 'Other library')
+      expect(response.body)
+        .to have_selector("input[type=checkbox][value='#{library.id}'][checked]")
+      expect(response.body)
+        .to have_selector('#entry_fragment_library_entries_input label', text: 'First library')
+      expect(response.body).not_to have_text('Library of other account')
+    end
+
+    it 'updates assigned libraries' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:, assigned_to: entry)
+      other_library = create(:entry, :fragment_library, account:)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: ['', other_library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to eq([other_library])
+      expect(response).to redirect_to(admin_entry_path(entry))
+    end
+
+    it 'removes all assigned libraries' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      create(:entry, :fragment_library, account:, assigned_to: entry)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: ['']}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'ignores libraries of other accounts' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, account:)
+      other_library = create(:entry, :fragment_library)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [other_library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'does not allow account editors to update libraries' do
+      user = create(:user)
+      account = create(:account, with_editor: user)
+      entry = create(:entry, account:)
+      library = create(:entry, :fragment_library, account:)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'does not allow updating libraries of fragment library' do
+      user = create(:user)
+      account = create(:account, with_publisher: user)
+      entry = create(:entry, :fragment_library, account:)
+      library = create(:entry, :fragment_library, account:)
+
+      sign_in(user, scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
+    end
+
+    it 'does not assign libraries to fragment library as admin' do
+      account = create(:account)
+      entry = create(:entry, :fragment_library, account:)
+      library = create(:entry, :fragment_library, account:)
+
+      sign_in(create(:user, :admin), scope: :user)
+      patch(:fragment_libraries,
+            params: {id: entry.id, entry: {fragment_library_entry_ids: [library.id]}})
+
+      expect(entry.reload.fragment_library_entries).to be_empty
     end
   end
 

@@ -265,7 +265,13 @@ module PageflowScrolled
         c.features.register('custom_palette_colors')
         c.features.register('backdrop_size')
         c.features.register('commenting')
-        c.features.register('fragments')
+        c.features.register('fragments') do |feature_config|
+          feature_config.admin_action_menu_items.register(
+            :entry, :fragment_libraries,
+            ability: :assign_fragment_libraries,
+            if: ->(entry) { entry.assignable_fragment_library_entries.exists? }
+          )
+        end
         c.features.register('image_srcset')
         c.features.register('file_rights_from_references')
         c.features.enable_by_default('image_srcset')

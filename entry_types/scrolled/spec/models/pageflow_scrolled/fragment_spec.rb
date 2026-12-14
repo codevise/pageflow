@@ -77,7 +77,7 @@ module PageflowScrolled
       end
 
       def fragment_of(chapter)
-        FragmentLibrary.new(Pageflow::DraftEntry.new(@library_entry))
+        FragmentLibrary.new(@library_entry)
                        .fragments.find(chapter.perma_id)
       end
     end

@@ -125,6 +125,20 @@ module Pageflow
         end
       end
 
+      trait :fragment_library do
+        fragment_library { 'shared' }
+
+        transient do
+          assigned_to { [] }
+        end
+
+        after(:create) do |library, evaluator|
+          Array(evaluator.assigned_to).each do |assignee|
+            assignee.fragment_library_entries << library
+          end
+        end
+      end
+
       trait :with_highdef_video_encoding do
         feature_states { {'highdef_video_encoding' => true} }
       end

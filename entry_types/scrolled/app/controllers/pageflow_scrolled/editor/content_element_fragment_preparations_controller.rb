@@ -10,7 +10,7 @@ module PageflowScrolled
 
       def create
         @content_elements =
-          authorized_scope(:read, FragmentLibrary)
+          authorized_scope(:read, FragmentLibrary.available_for(@entry))
           .find(fragment_params[:entry_id])
           .content_elements_fragments
           .find(fragment_params[:chapter_perma_id])

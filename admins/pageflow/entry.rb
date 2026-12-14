@@ -132,26 +132,11 @@ module Pageflow
       end
     end
 
-    action_item(:depublish, only: :show, priority: 6) do
-      if authorized?(:publish, entry) && entry.published?
-        button_to(I18n.t('pageflow.admin.entries.depublish'),
-                  pageflow.current_entry_revisions_path(entry),
-                  method: :delete,
-                  form_class: 'action_item depublish',
-                  data: {
-                    rel: 'depublish',
-                    confirm: I18n.t('pageflow.admin.entries.confirm_depublish')
-                  })
-      end
-    end
+    config.remove_action_item(:edit)
+    config.remove_action_item(:destroy)
 
-    action_item(:duplicate, only: :show, priority: 5) do
-      if authorized?(:duplicate, entry)
-        link_to(I18n.t('pageflow.admin.entries.duplicate'),
-                duplicate_admin_entry_path(entry),
-                class: 'duplicate',
-                data: {rel: 'duplicate'})
-      end
+    action_item(:entry_actions, only: :show, priority: 5) do
+      entry_actions_dropdown(entry)
     end
 
     collection_action :entry_site_and_type_name_input do
@@ -196,6 +181,21 @@ module Pageflow
         @page_title = I18n.t('pageflow.admin.entries.duplicate_form.title',
                              title: original_entry.title)
         render(:duplicate, locals: {original_entry:, entry: duplicate.new_entry, duplicate:})
+      end
+    end
+
+    member_action :fragment_libraries, method: [:get, :patch] do
+      entry = Entry.find(params[:id])
+      authorize!(:assign_fragment_libraries, entry)
+
+      if request.patch?
+        entry.assign_fragment_library_entries(params.dig(:entry, :fragment_library_entry_ids))
+
+        redirect_to(admin_entry_path(entry))
+      else
+        @page_title = I18n.t('pageflow.admin.entries.fragment_libraries_form.title',
+                             title: entry.title)
+        render(:fragment_libraries, locals: {entry:})
       end
     end
 

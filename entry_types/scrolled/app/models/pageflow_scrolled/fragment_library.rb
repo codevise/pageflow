@@ -1,34 +1,35 @@
 module PageflowScrolled
   # @api private
   class FragmentLibrary
-    attr_reader :entry, :account
+    attr_reader :entry
 
-    delegate :id, to: :entry, allow_nil: true
+    delegate :id, :account, to: :entry
 
     def self.all
-      Query.new(Pageflow::Entry.where(fragment_library: 'shared'))
+      Query.new(Pageflow::Entry.fragment_libraries)
     end
 
     def self.where(...)
       all.where(...)
     end
 
-    def self.shared_for_account(account)
-      entry = Pageflow::Entry
-              .where(account:, type_name: 'scrolled', fragment_library: 'shared')
-              .order(:id)
-              .first
+    def self.suggestion_for(account)
+      return if Pageflow::Entry.fragment_libraries.exists?(account:, type_name: 'scrolled')
 
-      new(entry && Pageflow::DraftEntry.new(entry), account:)
+      new(nil, account:)
     end
 
-    def self.for_extraction(account:, library_id: nil, new_library_title: nil)
+    def self.available_for(entry)
+      where(account: entry.account, id: entry.to_model.fragment_library_entry_ids)
+    end
+
+    def self.for_extraction(entry:, library_id: nil, new_library_title: nil)
       if library_id.present?
-        where(account:).find(library_id)
+        available_for(entry).find(library_id)
       elsif new_library_title.present?
-        new(nil, account:, title: new_library_title.strip)
+        new(nil, account: entry.account, title: new_library_title.strip)
       else
-        shared_for_account(account)
+        suggestion_for(entry.account) || raise(ActiveRecord::RecordNotFound)
       end
     end
 
@@ -37,21 +38,28 @@ module PageflowScrolled
     end
 
     def initialize(entry, account: entry.account, title: nil)
-      @entry = entry
-      @account = account
+      @entry = entry || new_entry(account)
       @new_title = title
     end
 
     def persisted?
-      entry.present?
+      entry.persisted?
+    end
+
+    def draft_entry
+      @draft_entry ||= Pageflow::DraftEntry.new(entry) if persisted?
     end
 
     def title(locale: nil)
-      entry ? entry.entry_title : @new_title || self.class.default_title(locale:)
+      persisted? ? entry.title : @new_title || self.class.default_title(locale:)
+    end
+
+    def revision
+      entry.draft
     end
 
     def content
-      @content ||= RevisionContent.new(entry.draft, include_hidden: true)
+      @content ||= RevisionContent.new(revision, include_hidden: true)
     end
 
     def fragments
@@ -66,24 +74,26 @@ module PageflowScrolled
       Fragment::Collection.new(self, ContentElementsFragment)
     end
 
-    def persist!(locale:)
+    def persist!(locale:, source_entry: nil)
       return if persisted?
 
-      @entry = create_entry(locale:)
+      entry.update!(title: title(locale:))
+      assign_to(source_entry) if source_entry
     end
 
     private
 
-    def create_entry(locale:)
-      Pageflow::DraftEntry.new(
-        Pageflow::Entry.create!(
-          account:,
-          site: account.default_site,
-          type_name: 'scrolled',
-          fragment_library: 'shared',
-          title: title(locale:)
-        )
-      )
+    def new_entry(account)
+      Pageflow::Entry.new(account:,
+                          site: account.default_site,
+                          type_name: 'scrolled',
+                          fragment_library: 'shared')
+    end
+
+    def assign_to(source_entry)
+      return if source_entry.to_model.fragment_library?
+
+      source_entry.to_model.fragment_library_entries << entry
     end
 
     # @api private
@@ -125,7 +135,7 @@ module PageflowScrolled
       private
 
       def library(entry)
-        FragmentLibrary.new(Pageflow::DraftEntry.new(entry))
+        FragmentLibrary.new(entry)
       end
     end
   end

@@ -35,12 +35,14 @@ describe('ExtractFragmentDialogView', () => {
     title = 'Intro',
     kind = 'sections',
     libraries = [library({id: 3, title: 'Shared fragments'})],
+    canCreateLibrary = true,
     onSubmit = jest.fn()
   } = {}) {
     const view = new ExtractFragmentDialogView({
       title,
       kind,
       libraries: new FragmentLibrariesCollection(libraries),
+      canCreateLibrary,
       onSubmit
     });
 
@@ -147,6 +149,16 @@ describe('ExtractFragmentDialogView', () => {
 
     expect([...getByRole('combobox', {name: 'Library'}).options].map(option => option.text))
       .toEqual(['Shared fragments', 'Election', 'New library...']);
+  });
+
+  it('does not offer new library option if user may not create libraries', () => {
+    const {getByRole} = renderDialog({
+      libraries: [library({id: 3, title: 'Shared fragments'})],
+      canCreateLibrary: false
+    });
+
+    expect([...getByRole('combobox', {name: 'Library'}).options].map(option => option.text))
+      .toEqual(['Shared fragments']);
   });
 
   it('preselects first library and submits its id', async () => {
