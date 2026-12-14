@@ -36,8 +36,7 @@ export function DataWrapperChart({configuration}) {
              style={{pointerEvents: isEditable && !isSelected ? 'none' : undefined,
                      backgroundColor,
                      color: textColorForBackgroundColor(backgroundColor),
-                     height: height}}
-             data-percy="hide">
+                     height: height}}>
           <ThirdPartyOptIn providerName="datawrapper">
             {shouldLoad && renderIframe(srcURL,
                                         configuration.title ||

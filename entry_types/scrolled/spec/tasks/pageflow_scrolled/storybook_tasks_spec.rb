@@ -113,7 +113,7 @@ RSpec.describe 'storybook:seed' do
       html = File.read(File.join(test_output_dir, 'preview-head.html'))
 
       expect(html).to include('--theme-accent-color:')
-      expect(html).to include('[data-percy=hide]')
+      expect(html).to include('VIDEOJS_NO_DYNAMIC_STYLE')
     end
   end
 end
