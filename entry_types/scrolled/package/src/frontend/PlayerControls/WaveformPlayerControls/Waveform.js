@@ -1,4 +1,4 @@
-import React, {useState, Suspense} from 'react';
+import React, {useEffect, useState, Suspense} from 'react';
 import Measure from 'react-measure';
 
 import {RemotePeakData} from './RemotePeakData';
@@ -12,7 +12,8 @@ import {
 
 import styles from './Waveform.module.css';
 
-const Wavesurfer = React.lazy(() => import('./Wavesurfer'));
+const loadWavesurfer = () => import('./Wavesurfer');
+const Wavesurfer = React.lazy(loadWavesurfer);
 
 const waveformStyles = {
   waveformLines: {
@@ -28,6 +29,10 @@ const waveformStyles = {
 
 export function Waveform(props) {
   const [height, setHeight] = useState(90);
+
+  useEffect(() => {
+    loadWavesurfer();
+  }, []);
 
   if (props.mediaElementId) {
     return (
