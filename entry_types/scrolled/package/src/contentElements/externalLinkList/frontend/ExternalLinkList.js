@@ -107,6 +107,7 @@ export function ExternalLinkList(props) {
                     styles[`layout-${layout}`],
                     {[styles.full]: fullWidth},
                     {[styles.scroller]: scrollerEnabled},
+                    {[styles.withBoxShadow]: props.configuration.boxShadow},
 
                     props.configuration.variant &&
                     `scope-externalLinkList-${props.configuration.variant}`,

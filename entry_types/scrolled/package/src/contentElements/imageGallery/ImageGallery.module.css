@@ -74,14 +74,23 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
-  padding: 1px calc(var(--overlap) + var(--gutter)) var(--theme-box-shadow-clip-margin-bottom);
-  margin-top: -1px;
-  margin-bottom: calc(var(--theme-box-shadow-clip-margin-bottom) * -1);
+  padding: 1px calc(var(--overlap) + var(--gutter));
+  margin: -1px 0;
   scrollbar-width: none;
 }
 
 .items::-webkit-scrollbar {
   display: none;
+}
+
+.withBoxShadow .items {
+  padding-bottom: var(--theme-box-shadow-clip-margin-bottom);
+  margin-bottom: calc(var(--theme-box-shadow-clip-margin-bottom) * -1);
+  pointer-events: none;
+}
+
+.withBoxShadow .item {
+  pointer-events: auto;
 }
 
 .item {

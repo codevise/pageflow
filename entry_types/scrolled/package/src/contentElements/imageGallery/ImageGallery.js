@@ -157,6 +157,7 @@ function Scroller({
                                {[styles.full]:
                                  contentElementWidth === contentElementWidths.full},
                                {[styles.hidePeeks]: configuration.hidePeeks},
+                               {[styles.withBoxShadow]: configuration.boxShadow},
                                {[styles.customMargin]: customMargin})}>
       <div className={styles.leftButton}>
         <ScrollButton direction="left"
