@@ -75,6 +75,62 @@ describe Admin::EntriesController do
       end
     end
 
+    describe 'entries list' do
+      it 'can be sorted by publication date' do
+        user = create(:user, :admin)
+        create(:entry, :published,
+               title: 'Published earlier',
+               published_revision_attributes: {published_at: 2.days.ago})
+        create(:entry, :published,
+               title: 'Published later',
+               published_revision_attributes: {published_at: 1.day.ago})
+
+        sign_in(user, scope: :user)
+        get(:index, params: {order: 'pageflow_revisions.published_at_desc'})
+
+        expect(response.body.index('Published later'))
+          .to be < response.body.index('Published earlier')
+      end
+
+      it 'displays member names' do
+        user = create(:user, :admin)
+        member = create(:user, first_name: 'Ada', last_name: 'Lovelace')
+        create(:entry, with_editor: member)
+
+        sign_in(user, scope: :user)
+        get :index
+
+        expect(response.body).to have_selector('.members .badge_list', text: 'Ada Lovelace')
+      end
+
+      it 'does not join memberships when selecting entries of page' do
+        user = create(:user, :admin)
+        create(:entry, :published, with_editor: create(:user))
+        queries = []
+
+        sign_in(user, scope: :user)
+        callback = ->(*, payload) { queries << payload[:sql] }
+        ActiveSupport::Notifications.subscribed(callback, 'sql.active_record') do
+          get :index
+        end
+
+        expect(queries.grep(/FROM `pageflow_entries`.*JOIN `pageflow_memberships`/))
+          .to be_empty
+      end
+
+      it 'does not perform n+1 queries' do
+        user = create(:user, :admin)
+        create_list(:entry, 2, :published, with_editor: create(:user))
+        create_list(:entry, 2, with_manager: create(:user))
+
+        sign_in(user, scope: :user)
+
+        detect_n_plus_one_queries do
+          get :index
+        end
+      end
+    end
+
     describe 'downloads' do
       %w[csv json xml].each do |format|
         describe "with #{format} format" do

@@ -288,12 +288,11 @@ module Pageflow
       def scoped_collection
         result =
           super
-          .includes(:site,
-                    {permalink: :directory},
-                    :account,
-                    {memberships: :user},
-                    :published_revision)
-          .references(:published_revision)
+          .eager_load(:published_revision)
+          .preload(:site,
+                   {permalink: :directory},
+                   :account,
+                   {memberships: :user})
 
         params.key?(:folder_id) ? result.where(folder_id: params[:folder_id]) : result
       end
