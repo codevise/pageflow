@@ -156,7 +156,9 @@ export function SectionDecorator({backdrop, section, contentElements, transition
         </ForcePaddingContext.Provider>
       </MotifAreaVisibilityProvider>
       {commentingEnabled &&
-       <div className={classNames(styles.commentBadge, {[styles.sticky]: hasThreads || commentsSelected})}>
+       <div className={classNames(styles.commentBadge,
+                                 section.invert ? styles.onLight : styles.onDark,
+                                 {[styles.sticky]: hasThreads || commentsSelected})}>
          <ThreadsBadge subjectType="Section"
                        subjectId={section.permaId}
                        resolution={resolution}

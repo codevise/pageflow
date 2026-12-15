@@ -226,6 +226,34 @@ describe('inline editing section comment badges', () => {
     expect(getByLabelText('Select section')).toHaveClass(sectionStyles.clipBadgeCorner);
   });
 
+  it('uses light content color for badge of selected section', () => {
+    const {getByRole, getSectionByPermaId} = renderEntry({
+      seed: {
+        sections: [{id: 1, permaId: 10}],
+        contentElements: [{sectionId: 1, permaId: 100}]
+      }
+    });
+
+    getSectionByPermaId(10).select();
+
+    expect(getByRole('status').closest(`.${sectionStyles.commentBadge}`))
+      .toHaveClass(sectionStyles.onDark);
+  });
+
+  it('uses dark content color for badge of selected inverted section', () => {
+    const {getByRole, getSectionByPermaId} = renderEntry({
+      seed: {
+        sections: [{id: 1, permaId: 10, configuration: {invert: true}}],
+        contentElements: [{sectionId: 1, permaId: 100}]
+      }
+    });
+
+    getSectionByPermaId(10).select();
+
+    expect(getByRole('status').closest(`.${sectionStyles.commentBadge}`))
+      .toHaveClass(sectionStyles.onLight);
+  });
+
   it('renders badge in active mode when newThread is selected on the section', () => {
     const {getByRole} = renderEntry({
       seed: {
