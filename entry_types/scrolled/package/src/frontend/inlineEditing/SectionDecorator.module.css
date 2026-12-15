@@ -1,3 +1,7 @@
+@value (
+  darkContentTextColor, lightContentTextColor
+) from "pageflow-scrolled/values/colors.module.css";
+
 .wrapper {
   position: relative;
 }
@@ -90,6 +94,14 @@ section::before {
   z-index: 11;
   height: 44px;
   pointer-events: none;
+}
+
+.onDark {
+  color: lightContentTextColor;
+}
+
+.onLight {
+  color: darkContentTextColor;
 }
 
 .commentBadge.sticky {
