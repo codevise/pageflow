@@ -39,7 +39,7 @@ export function TikTokEmbed({configuration}) {
           {shouldLoad && url && !isStaticPreview &&
            <ThirdPartyOptIn
              providerName="tiktok">
-             <div className={styles.inner} data-percy="hide">
+             <div className={styles.inner}>
                <Embed key={url}
                       url={url}
                       providers={[tikTokProvider]} />

@@ -4,3 +4,23 @@ snapshot:
   widths:
     - 1280
   min-height: 800
+  percy-css: |
+    :where(#storybook-root) iframe:is([src^="https://platform.twitter.com/"],
+                                      [src^="https://www.instagram.com/"]) {
+      height: 500px !important;
+    }
+
+    :where(#storybook-root) :has(> iframe) {
+      position: relative;
+    }
+
+    :where(#storybook-root) :has(> iframe)::after {
+      content: "Third-party content hidden to prevent flaky Percy snapshots";
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      background: green;
+      position: absolute;
+      inset: 0;
+    }

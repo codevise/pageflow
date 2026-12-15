@@ -1889,11 +1889,6 @@
     "@nodelib/fs.scandir" "2.1.5"
     fastq "^1.6.0"
 
-"@percy-io/in-percy@^0.1.11":
-  version "0.1.11"
-  resolved "https://registry.yarnpkg.com/@percy-io/in-percy/-/in-percy-0.1.11.tgz#551f17599ded62a7970fc0277f6cdffc21da89ac"
-  integrity sha512-HSTM01S2lCXb92MU9P5g3ZTr5wLabdHZs9b8jyf0b1TS8ndwCcUBIc3wE2Ne5ScU6p5BOTgVAtOXyAOGuVbDaQ==
-
 "@percy/cli-app@1.31.0":
   version "1.31.0"
   resolved "https://registry.yarnpkg.com/@percy/cli-app/-/cli-app-1.31.0.tgz#fe643efa53fd61db3fa7f17feb22fba681a35ccc"
