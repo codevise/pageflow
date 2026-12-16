@@ -7,6 +7,7 @@ import {
   useContentElementLifecycle,
   useFileWithInlineRights,
   ContentElementBox,
+  contentElementBoxProps,
   Figure,
   FilePlaceholder,
   FitViewport,
@@ -157,8 +158,10 @@ function Scroller({
                                {[styles.full]:
                                  contentElementWidth === contentElementWidths.full},
                                {[styles.hidePeeks]: configuration.hidePeeks},
-                               {[styles.withBoxShadow]: configuration.boxShadow},
-                               {[styles.customMargin]: customMargin})}>
+                               {[styles.withPaginationIndicator]:
+                                 configuration.displayPaginationIndicator},
+                               {[styles.customMargin]: customMargin})}
+         style={contentElementBoxProps(configuration, {boxShadowClipMargin: true}).style}>
       <div className={styles.leftButton}>
         <ScrollButton direction="left"
                       disabled={visibleIndex <= 0}
