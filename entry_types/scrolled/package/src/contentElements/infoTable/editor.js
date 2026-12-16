@@ -13,6 +13,15 @@ editor.contentElementTypes.register('infoTable', {
 
   configurationEditor({entry, contentElement}) {
     this.tab('general', function() {
+      this.group('ContentElementTypographySize', {
+        entry,
+        scaleCategory: 'infoTableValue',
+        getPreviewConfiguration: (configuration, typographySize) =>
+          ({...configuration, typographySize})
+      });
+
+      this.view(SeparatorView);
+
       this.input('labelColumnAlign', SelectInputView, {
         values: ['auto', 'left', 'center', 'right']
       });

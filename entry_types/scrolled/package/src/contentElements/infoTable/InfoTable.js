@@ -28,6 +28,7 @@ export function InfoTable({configuration, sectionProps}) {
                                             [styles.center]: sectionProps.layout === 'centerRagged'})}
                      labelScaleCategory="infoTableLabel"
                      valueScaleCategory="infoTableValue"
+                     typographySize={configuration.typographySize}
                      labelPlaceholder={t('pageflow_scrolled.inline_editing.type_text')}
                      valuePlaceholder={t('pageflow_scrolled.inline_editing.type_text')}
                      value={configuration.value}

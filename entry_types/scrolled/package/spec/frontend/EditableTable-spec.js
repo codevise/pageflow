@@ -48,6 +48,40 @@ describe('EditableTable', () => {
     ).toBeInTheDocument();
   });
 
+  it('renders typography size classes on cells', () => {
+    const value = [
+      {
+        type: 'row',
+        children: [
+          {
+            type: 'label',
+            children: [
+              {text: 'Name'}
+            ]
+          },
+          {
+            type: 'value',
+            children: [
+              {text: 'Jane'}
+            ]
+          }
+        ]
+      }
+    ];
+
+    render(<EditableTable value={value}
+                          labelScaleCategory="infoTableLabel"
+                          valueScaleCategory="infoTableValue"
+                          typographySize="lg" />);
+
+    expect(
+      screen.getByRole('cell', {name: 'Name'}).querySelector('.typography-infoTableLabel-lg')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('cell', {name: 'Jane'}).querySelector('.typography-infoTableValue-lg')
+    ).toBeInTheDocument();
+  });
+
   it('renders links', () => {
     const value = [{
       type: 'row',

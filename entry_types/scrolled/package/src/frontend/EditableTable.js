@@ -35,6 +35,7 @@ export const EditableTable = extensible('EditableTable', function EditableTable(
   value, className,
   labelScaleCategory = 'body',
   valueScaleCategory = 'body',
+  typographySize,
   stackedInPhoneLayout = false
 }) {
   const phoneLayout = usePhoneLayout();
@@ -46,7 +47,8 @@ export const EditableTable = extensible('EditableTable', function EditableTable(
       <tbody>
         {render(value || defaultValue, {
           labelScaleCategory,
-          valueScaleCategory
+          valueScaleCategory,
+          typographySize
         })}
       </tbody>
     </table>
@@ -73,7 +75,7 @@ function render(children, options) {
   });
 }
 
-export function createRenderElement({labelScaleCategory, valueScaleCategory}) {
+export function createRenderElement({labelScaleCategory, valueScaleCategory, typographySize}) {
   return function renderElement({
     attributes, children, element
   }) {
@@ -89,7 +91,7 @@ export function createRenderElement({labelScaleCategory, valueScaleCategory}) {
     case 'label':
       return (
         <td {...attributes} {...cellAttributes(element)}>
-          <Text scaleCategory={labelScaleCategory}>
+          <Text scaleCategory={labelScaleCategory} typographySize={typographySize}>
             {children}
           </Text>
         </td>
@@ -97,7 +99,7 @@ export function createRenderElement({labelScaleCategory, valueScaleCategory}) {
     default:
       return (
         <td {...attributes} {...cellAttributes(element)}>
-          <Text scaleCategory={valueScaleCategory}>
+          <Text scaleCategory={valueScaleCategory} typographySize={typographySize}>
             {children}
           </Text>
         </td>
