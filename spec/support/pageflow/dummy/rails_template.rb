@@ -1,3 +1,4 @@
+require 'digest'
 require 'pageflow/rails_version'
 
 def source_paths
@@ -15,7 +16,8 @@ copy_file('database.yml', 'config/database.yml', force: true)
 rails_version_string = Rails::VERSION::STRING.tr!('.', '_')
 
 engine_name = ENV['PAGEFLOW_PLUGIN_ENGINE'].presence || 'pageflow'
-database_prefix = "#{engine_name}-rails-#{rails_version_string}"
+checkout_digest = Digest::SHA256.hexdigest(destination_root)[0, 8]
+database_prefix = "#{engine_name}-rails-#{rails_version_string}-#{checkout_digest}"
 
 gsub_file('config/database.yml',
           /^  database: /,
