@@ -17,6 +17,18 @@ describe('ExternalLinkList box styles', () => {
       .toEqual('var(--theme-content-element-box-shadow-md)');
   });
 
+  it('sets box shadow clip margin custom property from configuration', () => {
+    const {container} = renderInContentElement(
+      <ExternalLinkList configuration={{boxShadow: 'md', links: []}}
+                        sectionProps={{}} />
+    );
+
+    const list = container.querySelector('ul');
+    expect(list.style.getPropertyValue('--content-element-box-shadow-clip-margin-bottom'))
+      .toEqual('var(--theme-content-element-box-shadow-clip-margin-bottom-md, ' +
+               'var(--theme-content-element-box-shadow-clip-margin-bottom))');
+  });
+
   it('sets outline color custom property from configuration', () => {
     const {container} = renderInContentElement(
       <ExternalLinkList configuration={{outlineColor: '#ff0000', links: []}}
@@ -36,6 +48,8 @@ describe('ExternalLinkList box styles', () => {
 
     const list = container.querySelector('ul');
     expect(list.style.getPropertyValue('--content-element-box-shadow')).toEqual('');
+    expect(list.style.getPropertyValue('--content-element-box-shadow-clip-margin-bottom'))
+      .toEqual('');
     expect(list.style.getPropertyValue('--content-element-box-outline-color')).toEqual('');
   });
 });

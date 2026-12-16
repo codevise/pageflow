@@ -88,7 +88,8 @@ export function ExternalLinkList(props) {
   const overlayOpacity = props.configuration.overlayOpacity !== undefined ?
                          props.configuration.overlayOpacity / 100 : 0.7;
 
-  const boxProps = contentElementBoxProps(props.configuration);
+  const boxProps = contentElementBoxProps(props.configuration,
+                                         {boxShadowClipMargin: true});
 
   return wrapWithFlippedItemProvider(
     <div className={classNames({[styles.contentMargin]: props.customMargin || fullWidth},
@@ -107,7 +108,6 @@ export function ExternalLinkList(props) {
                     styles[`layout-${layout}`],
                     {[styles.full]: fullWidth},
                     {[styles.scroller]: scrollerEnabled},
-                    {[styles.withBoxShadow]: props.configuration.boxShadow},
 
                     props.configuration.variant &&
                     `scope-externalLinkList-${props.configuration.variant}`,
