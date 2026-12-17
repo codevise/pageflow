@@ -128,13 +128,14 @@ ConfigurationEditorTabView.groups.define(
 ConfigurationEditorTabView.groups.define(
   'ContentElementTypographySize',
   function({
-    entry, model, prefix, getPreviewConfiguration,
+    entry, model, scaleCategory, prefix, getPreviewConfiguration,
     previewConfigurationBindingModel, previewConfigurationBinding
   }) {
     const contentElement = this.model.parent;
 
     const [sizes, texts] = entry.getTypographySizes({
       contentElement,
+      scaleCategory,
       prefix
     });
 

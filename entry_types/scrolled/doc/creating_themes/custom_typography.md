@@ -319,6 +319,69 @@ entry_type_config.themes.register(:my_custom_theme,
 
 ```
 
+### Typography Sizes
+
+Some content elements offer an input field to choose a text size. To
+define the available sizes, add typography rules using one of the
+prefixes listed below followed by one of the size suffixes `xxxl`,
+`xxl`, `xl`, `lg`, `md`, `sm`, `xs`, `xxs` and `xxxs`. The size `md`
+is always offered, even without a rule. Text block elements support
+specifying different sizes per element type.
+
+The following example defines a large size for paragraphs in text
+blocks and for info tables:
+
+``` ruby
+entry_type_config.themes.register(:my_custom_theme,
+                                  # ...
+                                  typography: {
+                                    # ...
+                                    'text_block-paragraph-lg' => {
+                                      font_size: '22px'
+                                    },
+                                    'info_table_label-lg' => {
+                                      font_size: '22px'
+                                    },
+                                    'info_table_value-lg' => {
+                                      font_size: '22px'
+                                    }
+                                  }
+
+```
+
+The following prefixes are supported by built in content elements:
+
+| Typography Rule Prefix | Description |
+| ---------------------- | ----------- |
+| `text_block-block_quote-` | Sizes for block quotes in text block elements. |
+| `text_block-bulleted_list-` | Sizes for bulleted lists in text block elements. |
+| `text_block-heading-` | Sizes for headings in text block elements. |
+| `text_block-numbered_list-` | Sizes for numbered lists in text block elements. |
+| `text_block-paragraph-` | Sizes for paragraphs in text block elements. |
+| `question-` | Sizes for question elements. Determines the sizes offered. |
+| `question_answer-` | Applies to answer text in question elements with the selected size. |
+| `info_table_value-` | Sizes for info table elements. Determines the sizes offered and applies to the second column. |
+| `info_table_label-` | Applies to the first column of info tables with the selected size. |
+| `counter_number-` | Sizes for numbers in counter elements. |
+| `counter_unit-` | Sizes for units in counter elements. |
+| `counter_description-` | Sizes for descriptions in counter elements. |
+
+Counter elements come with default rules for their sizes, which
+themes can override.
+
+Define translation keys to change how sizes are displayed in the
+editor:
+
+``` yaml
+en:
+  pageflow_scrolled:
+    editor:
+      themes:
+        my_custom_theme:
+          typography_sizes:
+            lg: "Large"
+```
+
 ## Editable Text Inline Text Styles
 
 The following properties apply to editable text that has been

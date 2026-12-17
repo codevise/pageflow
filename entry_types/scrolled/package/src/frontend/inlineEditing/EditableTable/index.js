@@ -36,6 +36,7 @@ export const EditableTable = React.memo(function EditableTable({
   value, onChange, className,
   labelScaleCategory = 'body',
   valueScaleCategory = 'body',
+  typographySize,
   labelPlaceholder, valuePlaceholder,
   floatingControlsPosition = 'below',
   stackedInPhoneLayout = false
@@ -94,13 +95,13 @@ export const EditableTable = React.memo(function EditableTable({
   const renderElement = useMemo(
     () => wrapRenderElementWithLinkPreview(
       createRenderElementWithPlaceholder({
-        labelScaleCategory, valueScaleCategory,
+        labelScaleCategory, valueScaleCategory, typographySize,
         labelPlaceholder, valuePlaceholder,
         showPlaceholders
       })
     ),
     [
-      labelScaleCategory, valueScaleCategory,
+      labelScaleCategory, valueScaleCategory, typographySize,
       labelPlaceholder, valuePlaceholder,
       showPlaceholders
     ]

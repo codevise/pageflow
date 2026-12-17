@@ -34,4 +34,31 @@ describe('InfoTable', () => {
 
     expect(getByRole('table')).toHaveClass(styles.center);
   });
+
+  it('applies typography size classes to cells', () => {
+    const configuration = {
+      typographySize: 'lg',
+      value: [
+        {
+          type: 'row',
+          children: [
+            {type: 'label', children: [{text: 'Name'}]},
+            {type: 'value', children: [{text: 'Jane'}]}
+          ]
+        }
+      ]
+    };
+
+    const {getByRole} = renderInContentElement(
+      <InfoTable configuration={configuration} sectionProps={{}} />,
+      {seed: {}}
+    );
+
+    expect(
+      getByRole('cell', {name: 'Name'}).querySelector('.typography-infoTableLabel-lg')
+    ).toBeInTheDocument();
+    expect(
+      getByRole('cell', {name: 'Jane'}).querySelector('.typography-infoTableValue-lg')
+    ).toBeInTheDocument();
+  });
 });

@@ -108,6 +108,22 @@ storiesOfContentElement(module, {
       }
     },
     {
+      name: 'With typography size',
+      themeOptions: {
+        typography: {
+          'infoTableLabel-lg': {
+            'font-size': '28px'
+          },
+          'infoTableValue-lg': {
+            'font-size': '28px'
+          }
+        }
+      },
+      configuration: {
+        typographySize: 'lg'
+      }
+    },
+    {
       name: 'With custom column alignment',
       configuration: {
         labelColumnAlign: 'right',
