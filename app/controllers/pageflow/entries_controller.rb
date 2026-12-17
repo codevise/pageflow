@@ -42,10 +42,10 @@ module Pageflow
     end
 
     def manifest
+      entry = PublishedEntry.find(params[:id], entry_request_scope)
+
       respond_to do |format|
         format.webmanifest do
-          entry = PublishedEntry.find(params[:id], entry_request_scope)
-
           return head :not_found unless entry.entry_type.web_app_manifest
 
           render json: entry.entry_type.web_app_manifest.call(entry)
@@ -54,10 +54,10 @@ module Pageflow
     end
 
     def stylesheet
+      @entry = PublishedEntry.find(params[:id], entry_request_scope)
+
       respond_to do |format|
-        format.css do
-          @entry = PublishedEntry.find(params[:id], entry_request_scope)
-        end
+        format.css
       end
     end
 

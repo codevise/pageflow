@@ -47,7 +47,23 @@ module Pageflow
       it 'responds with not found for not published entry' do
         entry = create(:entry)
 
-        get(:stylesheet, params: {id: entry}, format: 'webmanifest')
+        get(:manifest, params: {id: entry}, format: 'webmanifest')
+
+        expect(response.status).to eq(404)
+      end
+
+      it 'responds with not found for not published entry when any format is accepted' do
+        entry = create(:entry)
+
+        request.headers['Accept'] = '*/*'
+        get(:manifest, params: {id: entry})
+
+        expect(response.status).to eq(404)
+      end
+
+      it 'responds with not found for unknown entry when any format is accepted' do
+        request.headers['Accept'] = '*/*'
+        get(:manifest, params: {id: 'unknown'})
 
         expect(response.status).to eq(404)
       end
@@ -77,6 +93,15 @@ module Pageflow
           entry = create(:entry)
 
           get(:stylesheet, params: {id: entry}, format: 'css')
+
+          expect(response.status).to eq(404)
+        end
+
+        it 'responds with not found for not published entry when any format is accepted' do
+          entry = create(:entry)
+
+          request.headers['Accept'] = '*/*'
+          get(:stylesheet, params: {id: entry})
 
           expect(response.status).to eq(404)
         end
