@@ -1,0 +1,5 @@
+en:
+  pageflow:
+    user_mailer:
+      comment_digest:
+        deleted_user: Deleted user

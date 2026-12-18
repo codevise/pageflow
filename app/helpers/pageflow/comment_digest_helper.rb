@@ -47,6 +47,10 @@ module Pageflow
       comment_digest_join(parts, t("#{scope}.and")).upcase_first
     end
 
+    def comment_digest_author(comment)
+      comment.creator&.full_name || t('pageflow.user_mailer.comment_digest.deleted_user')
+    end
+
     def comment_digest_topic?(group)
       group.events.any? { |event| event.kind == :topic }
     end

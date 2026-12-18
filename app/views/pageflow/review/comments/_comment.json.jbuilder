@@ -10,4 +10,4 @@ json.call(comment,
           :updated_at,
           :edited_at)
 
-json.creator_name comment.creator.full_name
+json.creator_name comment.creator&.full_name

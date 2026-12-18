@@ -28,6 +28,20 @@ describe('Comment', () => {
     I18n.locale = originalLocale;
   });
 
+  describe('of deleted user', () => {
+    useFakeTranslations({
+      'pageflow_scrolled.review.deleted_user': 'Deleted user'
+    });
+
+    it('names deleted user as author', () => {
+      const {getByText} = renderWithReviewState(
+        <Comment comment={{...comment, creatorName: null}} />
+      );
+
+      expect(getByText('Deleted user')).toBeInTheDocument();
+    });
+  });
+
   it('formats the timestamp in the interface locale', () => {
     I18n.locale = 'de';
 
