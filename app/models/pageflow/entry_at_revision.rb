@@ -24,6 +24,7 @@ module Pageflow
              :first_published_at, :published_until, :published?,
              :last_published_with_noindex?,
              :type_name, :fragment_library,
+             :theme_customization,
              to: :entry)
 
     delegate(:layout_version,

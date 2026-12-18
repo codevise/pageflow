@@ -1,0 +1,14 @@
+<% if authorized?(:update_site_on, entry) %>
+  <% theme_customizations = entry.site.theme_customizations
+                                 .non_defaults
+                                 .where(entry_type_name: entry.type_name)
+                                 .order(:name) %>
+
+  <%= form.input(:theme_customization,
+                 as: :select,
+                 collection: theme_customizations.map { |tc| [tc.name, tc.id] },
+                 include_blank: t('pageflow.admin.entries.default_theme_customization'),
+                 wrapper_html: {
+                   style: ('display: none' if theme_customizations.empty?)
+                 }) %>
+<% end %>

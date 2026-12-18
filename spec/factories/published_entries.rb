@@ -6,6 +6,7 @@ module Pageflow
         account
         site
         type_name { 'paged' }
+        theme_customization { nil }
         revision_attributes { {} }
         permalink_attributes { nil }
         first_published_at { 1.month.ago }
@@ -33,6 +34,7 @@ module Pageflow
                                   account:,
                                   site:,
                                   type_name:,
+                                  theme_customization:,
                                   first_published_at:,
                                   published_revision_attributes: revision_attributes,
                                   permalink_attributes:,

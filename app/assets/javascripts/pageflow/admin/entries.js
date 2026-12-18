@@ -2,7 +2,7 @@ jQuery(function($) {
   var switchFolderSelect = function() {
     var account = $(this).find('option:selected').text();
     if($('#entry_folder_input :selected').parent().attr('label') !== account) {
-      $('option[value=""]').prop('selected', 'selected');
+      $('#entry_folder_id option[value=""]').prop('selected', 'selected');
     };
     $('#entry_folder_input').val(0).find('optgroup').each(function(){
       var optgroup_account = this.label,
@@ -87,6 +87,7 @@ jQuery(function($) {
   });
 
   $('.admin_entries form.pageflow_entry').each(function() {
+    var form = $(this);
     var accountSelect = $('#entry_account_id', this);
     var siteSelect = $('#entry_site_id', this);
     var titleInput = $('#entry_title', this);
@@ -110,9 +111,28 @@ jQuery(function($) {
 
          siteSelect = $('#entry_site_id');
          siteSelect.on('change', updatePermalinkInput);
+         siteSelect.on('change', updateThemeCustomizationInput);
 
          updatePermalinkInput();
+         updateThemeCustomizationInput();
        });
+    }
+
+    function updateThemeCustomizationInput() {
+      $.get('/admin/entries/theme_customization_input' +
+            '?entry[account_id]=' + accountSelect.val() +
+            (siteSelect.val() ? '&entry[site_id]=' + siteSelect.val() : '') +
+            '&entry[type_name]=' + encodeURIComponent(selectedTypeName()))
+       .done(function(response) {
+         $('#entry_theme_customization_input')
+           .replaceWith($(response).filter('#entry_theme_customization_input'));
+       });
+    }
+
+    function selectedTypeName() {
+      return form
+        .find('select[name="entry[type_name]"], [name="entry[type_name]"]:checked')
+        .val() || form.data('entryTypeName');
     }
 
     function updatePermalinkInput() {
@@ -166,6 +186,9 @@ jQuery(function($) {
 
     accountSelect.on('change', updatePermalinkInput);
     siteSelect.on('change', updatePermalinkInput);
+
+    siteSelect.on('change', updateThemeCustomizationInput);
+    form.on('change', '[name="entry[type_name]"]', updateThemeCustomizationInput);
 
     titleInput.on('change keyup', debounce(updateSlugPlaceholderData, 300));
     permalinkDirectorySelect.on('change', updateSlugPlaceholderData);

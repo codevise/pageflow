@@ -94,6 +94,28 @@ module Pageflow
                                              folder: nil)
       end
 
+      it 'copies theme customization' do
+        entry = create(:entry)
+        theme_customization = ThemeCustomization.create!(site: entry.site,
+                                                         entry_type_name: entry.type_name)
+        entry.update!(theme_customization:)
+
+        duplicate = EntryDuplicate.of(entry).create!
+
+        expect(duplicate.theme_customization).to eq(theme_customization)
+      end
+
+      it 'resets theme customization when placing duplicate in other account' do
+        entry = create(:entry)
+        theme_customization = ThemeCustomization.create!(site: entry.site,
+                                                         entry_type_name: entry.type_name)
+        entry.update!(theme_customization:)
+
+        duplicate = EntryDuplicate.of(entry, attributes: {account_id: create(:account).id}).create!
+
+        expect(duplicate.theme_customization).to be_nil
+      end
+
       it 'supports placing duplicate in other site of same account' do
         entry = create(:entry)
         other_site = create(:site, account: entry.account)

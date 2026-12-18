@@ -1,10 +1,16 @@
 module Pageflow
   # A file that has been uploaded by the user to customize a theme,
-  # e.g., to use a custom logo.
+  # e.g., to use a custom logo. Files can be selected by any theme
+  # customization of the same site and entry type.
   #
   # @since 15.7
   class ThemeCustomizationFile < ApplicationRecord
-    belongs_to :theme_customization
+    # Without this, processes still running when
+    # RemoveThemeCustomizationFromThemeCustomizationFiles drops the
+    # column fail to save files.
+    self.ignored_columns += ['theme_customization_id']
+
+    belongs_to :site
 
     has_attached_file(:attachment,
                       Pageflow
@@ -47,7 +53,8 @@ module Pageflow
 
     # @api private
     def options_from_entry_type
-      theme_customization.entry_type.theme_files.fetch(type_name.to_sym, {})
+      Pageflow.config.entry_types.find_by_name!(entry_type_name)
+              .theme_files.fetch(type_name.to_sym, {})
     end
 
     # @api private

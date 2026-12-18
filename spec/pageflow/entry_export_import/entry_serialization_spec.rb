@@ -77,6 +77,7 @@ module Pageflow
 
         expect(data['entry']).not_to have_key('password_digest')
         expect(data['entry']).not_to have_key('users_count')
+        expect(data['entry']).not_to have_key('theme_customization_id')
       end
 
       it 'preserves the draft revision' do

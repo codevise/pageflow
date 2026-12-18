@@ -199,6 +199,7 @@ en:
         share_url: Social Sharing URL
         summary: Summary
         theme_name: Theme
+        theme_customization: Theme
         title: Title
         type_name: Story type
         updated_at: Updated at
@@ -903,6 +904,7 @@ en:
             other: "%{count} unread topics"
         confirm_depublish: Depublish this story?
         confirm_restore: Restore story to the selected version? A snapshot will be created, so that you can roll back later.
+        default_theme_customization: Default theme
         depublish: Depublish story
         duplicate: Copy Story
         duplicate_form:

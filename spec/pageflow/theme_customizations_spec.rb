@@ -74,6 +74,32 @@ module Pageflow
       expect(customization.overrides).to eq({})
     end
 
+    it 'ignores customization assigned to entry when previewing' do
+      pageflow_configure do |config|
+        rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')
+
+        config.for_entry_type(rainbow_entry_type) do |c|
+          c.themes.register('dark', colors: {accent: '#f00', surface: '#000'})
+        end
+      end
+      site = create(:site)
+      theme_customization = ThemeCustomization.create!(site:,
+                                                       entry_type_name: 'rainbow',
+                                                       overrides: {colors: {surface: '#fff'}})
+      entry = create(:entry,
+                     site:,
+                     type_name: 'rainbow',
+                     theme_customization:,
+                     draft_attributes: {theme_name: 'dark'})
+
+      preview_entry =
+        Pageflow.theme_customizations.preview(site:,
+                                              entry:,
+                                              overrides: {colors: {accent: '#0f0'}})
+
+      expect(preview_entry.theme.options).to match(colors: {accent: '#0f0', surface: '#000'})
+    end
+
     it 'allows reading overrides' do
       pageflow_configure do |config|
         rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')
@@ -130,6 +156,97 @@ module Pageflow
                                            overrides: {colors: {accent: '#0f0'}})
 
       expect(entry.theme.options).to match(colors: {accent: '#ff0', surface: '#000'})
+    end
+
+    it 'uses default customization for entries' do
+      pageflow_configure do |config|
+        rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')
+
+        config.for_entry_type(rainbow_entry_type) do |c|
+          c.themes.register('dark', colors: {accent: '#f00', surface: '#000'})
+        end
+      end
+      site = create(:site)
+      entry = create(:published_entry,
+                     site:,
+                     type_name: 'rainbow',
+                     revision_attributes: {theme_name: 'dark'})
+
+      ThemeCustomization.create!(site:,
+                                 entry_type_name: 'rainbow',
+                                 overrides: {colors: {accent: '#00f'}})
+      ThemeCustomization.create!(site:,
+                                 entry_type_name: 'rainbow',
+                                 default: true,
+                                 overrides: {colors: {accent: '#0f0'}})
+
+      expect(entry.theme.options).to match(colors: {accent: '#0f0', surface: '#000'})
+    end
+
+    it 'uses customization assigned to published entry' do
+      pageflow_configure do |config|
+        rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')
+
+        config.for_entry_type(rainbow_entry_type) do |c|
+          c.themes.register('dark', colors: {accent: '#f00', surface: '#000'})
+        end
+      end
+      site = create(:site)
+      theme_customization = ThemeCustomization.create!(site:,
+                                                       entry_type_name: 'rainbow',
+                                                       overrides: {colors: {accent: '#00f'}})
+      entry = create(:published_entry,
+                     site:,
+                     type_name: 'rainbow',
+                     theme_customization:,
+                     revision_attributes: {theme_name: 'dark'})
+
+      Pageflow.theme_customizations.update(site:,
+                                           entry_type_name: 'rainbow',
+                                           overrides: {colors: {accent: '#0f0'}})
+
+      expect(entry.theme.options).to match(colors: {accent: '#00f', surface: '#000'})
+    end
+
+    it 'uses customization assigned to draft entry' do
+      pageflow_configure do |config|
+        rainbow_entry_type = TestEntryType.register(config, name: 'rainbow')
+
+        config.for_entry_type(rainbow_entry_type) do |c|
+          c.themes.register('dark', colors: {accent: '#f00', surface: '#000'})
+        end
+      end
+      site = create(:site)
+      theme_customization = ThemeCustomization.create!(site:,
+                                                       entry_type_name: 'rainbow',
+                                                       overrides: {colors: {accent: '#00f'}})
+      entry = create(:draft_entry,
+                     site:,
+                     type_name: 'rainbow',
+                     theme_customization:,
+                     revision_attributes: {theme_name: 'dark'})
+
+      expect(entry.theme.options).to match(colors: {accent: '#00f', surface: '#000'})
+    end
+
+    it 'gets and updates default customization' do
+      pageflow_configure do |config|
+        TestEntryType.register(config, name: 'rainbow')
+      end
+      site = create(:site)
+
+      other = ThemeCustomization.create!(site:,
+                                         entry_type_name: 'rainbow',
+                                         overrides: {colors: {accent: '#00f'}})
+      Pageflow.theme_customizations.update(site:,
+                                           entry_type_name: 'rainbow',
+                                           overrides: {colors: {accent: '#0f0'}})
+      customization = Pageflow.theme_customizations.get(site:,
+                                                        entry_type_name: 'rainbow')
+
+      expect(customization.overrides).to eq(colors: {accent: '#0f0'})
+      expect(customization).to be_default
+      expect(other.reload.overrides).to eq(colors: {accent: '#00f'})
     end
 
     it 'is scoped by entry type' do
@@ -470,6 +587,81 @@ module Pageflow
         .to match(%r{original/image.png})
       expect(customization.selected_files[:inverted_logo].urls[:small])
         .to match(%r{small/image.png})
+    end
+
+    it 'does not create customization when uploading file' do
+      pageflow_configure do |config|
+        TestEntryType.register(config,
+                               name: 'rainbow',
+                               theme_files: {
+                                 logo: {content_type: %r{\Aimage/.*\Z}}
+                               })
+      end
+      site = create(:site)
+
+      expect {
+        Pageflow.theme_customizations.upload_file(site:,
+                                                  entry_type_name: 'rainbow',
+                                                  type_name: 'logo',
+                                                  attachment: fixture_file_upload('image.png'))
+      }.not_to change(ThemeCustomization, :count)
+    end
+
+    it 'ignores selected files uploaded for other site' do
+      pageflow_configure do |config|
+        TestEntryType.register(config,
+                               name: 'rainbow',
+                               theme_files: {
+                                 logo: {
+                                   styles: {original: {}},
+                                   content_type: %r{\Aimage/.*\Z}
+                                 }
+                               })
+      end
+      entry = create(:published_entry, type_name: 'rainbow')
+      other_site = create(:site)
+
+      file = Pageflow.theme_customizations.upload_file(site: other_site,
+                                                       entry_type_name: 'rainbow',
+                                                       type_name: 'logo',
+                                                       attachment: fixture_file_upload('image.png'))
+      Pageflow.theme_customizations.update(site: entry.site,
+                                           entry_type_name: 'rainbow',
+                                           file_ids: {logo: file.id})
+
+      expect(entry.theme.files).to eq({})
+    end
+
+    it 'ignores selected files uploaded for other entry type' do
+      pageflow_configure do |config|
+        TestEntryType.register(config,
+                               name: 'rainbow',
+                               theme_files: {
+                                 logo: {
+                                   styles: {original: {}},
+                                   content_type: %r{\Aimage/.*\Z}
+                                 }
+                               })
+        TestEntryType.register(config,
+                               name: 'other',
+                               theme_files: {
+                                 logo: {
+                                   styles: {original: {}},
+                                   content_type: %r{\Aimage/.*\Z}
+                                 }
+                               })
+      end
+      entry = create(:published_entry, type_name: 'rainbow')
+
+      file = Pageflow.theme_customizations.upload_file(site: entry.site,
+                                                       entry_type_name: 'other',
+                                                       type_name: 'logo',
+                                                       attachment: fixture_file_upload('image.png'))
+      Pageflow.theme_customizations.update(site: entry.site,
+                                           entry_type_name: 'rainbow',
+                                           file_ids: {logo: file.id})
+
+      expect(entry.theme.files).to eq({})
     end
 
     it 'deep merges hash default options into theme options' do

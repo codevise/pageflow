@@ -7,6 +7,8 @@ module Pageflow
 
     has_many :entry_templates, dependent: :destroy
     has_many :entries
+    has_many :theme_customization_files
+    has_many :theme_customizations
     has_many :permalink_directories, -> { order('path ASC') }
 
     translated_attributes :imprint_link_label, :imprint_link_url,

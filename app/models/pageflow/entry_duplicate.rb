@@ -88,6 +88,7 @@ module Pageflow
         title: default_title,
         account: original_entry.account,
         site: original_entry.site,
+        theme_customization: original_entry.theme_customization,
         folder: original_entry.folder,
         features_configuration: original_entry.features_configuration,
         perma_id_counter: original_entry.perma_id_counter,
