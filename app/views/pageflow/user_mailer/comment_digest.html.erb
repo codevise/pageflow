@@ -16,7 +16,7 @@
     <div style="<%= comment_digest_style(:thread) %>">
       <% topic = thread_group.comment_thread.comments.first %>
 
-      <p style="<%= comment_digest_style(:author) %>"><%= topic.creator.full_name %></p>
+      <p style="<%= comment_digest_style(:author) %>"><%= comment_digest_author(topic) %></p>
       <p style="<%= comment_digest_style(:comment_body) %>"><%= topic.body %></p>
 
       <% earlier = comment_digest_earlier_reply_count(thread_group) %>
@@ -32,7 +32,7 @@
 
         <% replies.each do |reply| %>
           <div style="<%= comment_digest_style(:comment_spacing) %>">
-            <p style="<%= comment_digest_style(:author) %>"><%= reply.creator.full_name %></p>
+            <p style="<%= comment_digest_style(:author) %>"><%= comment_digest_author(reply) %></p>
             <p style="<%= comment_digest_style(:comment_body) %>"><%= reply.body %></p>
           </div>
         <% end %>

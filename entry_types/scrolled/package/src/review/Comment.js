@@ -33,7 +33,9 @@ export function Comment({
       <div className={styles.header}>
         <Avatar name={comment.creatorName} />
         <div className={styles.headerText}>
-          <span className={styles.author}>{comment.creatorName}</span>
+          <span className={styles.author}>
+            {comment.creatorName || t('pageflow_scrolled.review.deleted_user')}
+          </span>
           {comment.createdAt &&
             <time className={styles.timestamp} dateTime={comment.createdAt}>
               {formatDate(comment.createdAt, locale)}

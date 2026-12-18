@@ -55,6 +55,25 @@ module Pageflow
         )
       end
 
+      it 'returns comments of deleted users without creator name' do
+        user = create(:user)
+        author = create(:user)
+        entry = create(:entry, with_previewer: user)
+        thread = create(:comment_thread, revision: entry.draft, creator: author)
+        comment = create(:comment, comment_thread: thread, creator: author)
+        author.destroy
+
+        sign_in(user, scope: :user)
+        get(:index, params: {entry_id: entry.id}, format: 'json')
+
+        expect(response.status).to eq(200)
+        expect(response.body).to include_json(
+          commentThreads: [
+            {comments: [{id: comment.id, creatorName: nil}]}
+          ]
+        )
+      end
+
       it 'returns subject_range of threads' do
         user = create(:user)
         entry = create(:entry, with_previewer: user)

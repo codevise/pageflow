@@ -50,6 +50,20 @@ module Pageflow
         expect(mail.body.encoded).to include('Needs a source')
       end
 
+      it 'names deleted authors as deleted user' do
+        user = create(:user, locale: 'en')
+        author = create(:user)
+        entry = create(:entry)
+        thread = create(:comment_thread, revision: entry.draft)
+        create(:comment, comment_thread: thread, creator: author, body: 'Orphaned')
+        author.destroy
+
+        mail = UserMailer.comment_digest(digest(user, entry, thread.reload))
+
+        expect(mail.html_part.body.decoded).to include('Deleted user')
+        expect(mail.text_part.body.decoded).to include('Deleted user')
+      end
+
       it 'summarises the thread above it' do
         mail = mail_for(create(:user))
 
