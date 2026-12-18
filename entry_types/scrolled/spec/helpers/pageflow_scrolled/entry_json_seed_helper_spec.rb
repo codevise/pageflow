@@ -2374,7 +2374,9 @@ module PageflowScrolled
         chapter = create(:scrolled_chapter, revision: entry.revision)
         create(:section, chapter:)
 
-        result = helper.scrolled_entry_json_seed_script_tag(entry)
+        result = helper.scrolled_entry_json_seed_script_tag(
+          helper.render_scrolled_entry_json_seed(entry)
+        )
 
         expect(result).to have_selector(
           'script[type="application/json"][data-pageflow-scrolled-seed]',
@@ -2391,7 +2393,9 @@ module PageflowScrolled
                section:,
                configuration: {text: "some\u2028text"})
 
-        result = helper.scrolled_entry_json_seed_script_tag(entry)
+        result = helper.scrolled_entry_json_seed_script_tag(
+          helper.render_scrolled_entry_json_seed(entry)
+        )
 
         expect(result).to include('some\\u2028text')
       end

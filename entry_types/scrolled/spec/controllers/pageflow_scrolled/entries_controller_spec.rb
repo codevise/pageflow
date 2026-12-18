@@ -37,6 +37,21 @@ module PageflowScrolled
         expect(response.body).to have_selector('figcaption', text: 'Some caption')
       end
 
+      it 'renders seed only once for server side rendering and seed script tag' do
+        entry = create(:entry, :published, type_name: 'scrolled')
+        seed_renders = []
+        callback = lambda do |*, payload|
+          seed_renders << payload[:identifier] if payload[:identifier]
+                                                  .end_with?('entry_json_seed/_entry.json.jbuilder')
+        end
+
+        ActiveSupport::Notifications.subscribed(callback, 'render_partial.action_view') do
+          get_with_entry_env(:show, entry:)
+        end
+
+        expect(seed_renders.size).to eq(1)
+      end
+
       it 'server side renders external links with target top in embed mode' do
         entry = create(:entry, :published, type_name: 'scrolled')
         chapter = create(:scrolled_chapter, revision: entry.published_revision)

@@ -6,11 +6,7 @@ module PageflowScrolled
     include Pageflow::RenderJsonHelper
     include PageflowScrolled::EntryJsonSeedHelper
 
-    def render_scrolled_entry(entry, options = {})
-      seed_json = render_json do |json|
-        scrolled_entry_json_seed(json, entry, options)
-      end
-
+    def render_scrolled_entry(seed_json)
       ReactServerSideRenderingHelper.renderer.render('Root', "{seed: #{seed_json}}", {})
     end
 

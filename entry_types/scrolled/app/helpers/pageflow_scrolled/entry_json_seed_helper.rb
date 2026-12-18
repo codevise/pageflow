@@ -14,11 +14,13 @@ module PageflowScrolled
     include PageflowScrolled::ThemesHelper
     include PageflowScrolled::LinkedEntriesHelper
 
-    def scrolled_entry_json_seed_script_tag(scrolled_entry, options = {})
-      seed_json = render_json do |json|
+    def render_scrolled_entry_json_seed(scrolled_entry, options = {})
+      render_json do |json|
         scrolled_entry_json_seed(json, scrolled_entry, options)
       end
+    end
 
+    def scrolled_entry_json_seed_script_tag(seed_json)
       content_tag(:script,
                   sanitize_json(seed_json).html_safe,
                   type: 'application/json',
